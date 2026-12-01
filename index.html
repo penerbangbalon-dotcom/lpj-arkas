@@ -59,15 +59,42 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}
 .pg .kwb{display:flex;gap:5mm;align-items:flex-end;margin-top:2mm}.pg .kwb .sgw{flex:1;min-width:0}.pg .kwb table.sg{margin-top:0!important}
 .pg .kwa{display:inline-block;border:2px solid #000;padding:1.2mm 6mm;font-weight:bold;font-size:14pt;font-style:italic;white-space:nowrap}
 .pg .kr td{vertical-align:top;padding:1mm 0}.pg .kr td.l{width:34%}.pg .kr td.c{width:3%}.pg .kr td.v{border-bottom:1px dotted #000}.pg .trb{font-weight:bold;text-transform:capitalize}.pg .kwa{display:inline-block;border:2px solid #000;padding:1.5mm 8mm;font-weight:bold;font-size:15pt;font-style:italic;margin:3mm 0}.pg .cut{border-top:1px dashed #666;margin:5mm 0}
+
+:root{--bg:#f1f5f5}
+body{-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+.sb{position:sticky;top:0;height:100vh;background:linear-gradient(180deg,#0a3338,#0f5c63);color:#e8f4f4;display:flex;flex-direction:column;padding:18px 12px;box-sizing:border-box}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 20px}.brand .lgo{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:20px}.brand b{display:block;font-size:16px}.brand small{opacity:.7;font-size:12px}
+.sb nav{flex-direction:column;gap:4px;margin:0}
+.sb nav button{display:flex;align-items:center;gap:11px;background:none;border:0;color:inherit;opacity:.8;padding:10px 12px;border-radius:9px;text-align:left;font-weight:500}
+.sb nav button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sb nav button:hover{background:rgba(255,255,255,.1);opacity:1}
+.sb nav button.on{background:#fff;color:#0a3338;opacity:1;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.sbf{margin-top:auto;font-size:12px;opacity:.7;padding:10px 8px 0;border-top:1px solid rgba(255,255,255,.15)}
+.mn{min-width:0;padding:22px 30px 40px}
+.tp{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.tp h1{margin:0;font-size:24px}.tp .sub{margin:2px 0 0}
+section.tab{border-radius:14px;box-shadow:0 1px 3px rgba(16,32,31,.06),0 8px 24px rgba(16,32,31,.04)}
+#t0{background:none;border:0;box-shadow:none;padding:0}
+.b{border-radius:8px;font-weight:500}.b.p:hover{filter:brightness(1.12)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ac)}
+.dz{padding:40px;background:var(--bg)}
+.t th{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;background:var(--bg);padding:8px 4px}
+.t tbody tr:hover td{background:color-mix(in srgb,var(--ac) 6%,transparent)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:14px}
+.kc,.cd{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 1px 3px rgba(16,32,31,.06)}
+.kc small{color:var(--mut);font-size:12.5px;display:block}.kc b{font-size:23px;display:block;margin:4px 0 2px}.kc i{font-style:normal;font-size:12px;color:var(--mut)}
+.dg{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;align-items:start}
+.bar{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center;font-size:13px;margin:9px 0}.bar .tr{height:8px;border-radius:5px;background:var(--bg);overflow:hidden}.bar .tr i{display:block;height:100%;background:var(--ac);border-radius:5px}
+.qa{display:flex;gap:8px;flex-wrap:wrap}.ckl{list-style:none;padding:0;margin:0 0 12px}.ckl li{padding:5px 0 5px 24px;position:relative;font-size:14px;color:var(--mut)}
+.ckl li:before{content:"";position:absolute;left:2px;top:10px;width:11px;height:11px;border-radius:50%;border:2px solid var(--line)}.ckl li.ok{color:var(--fg)}.ckl li.ok:before{background:var(--ac);border-color:var(--ac)}
+@media(max-width:860px){.app{grid-template-columns:1fr}.sb{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:20;border-radius:16px 16px 0 0}.brand,.sbf{display:none}.sb nav{flex-direction:row;width:100%}.sb nav button{flex:1;flex-direction:column;gap:3px;font-size:10.5px;padding:7px 2px;align-items:center;text-align:center}.mn{padding:16px 14px 96px}.dg{grid-template-columns:1fr}}
 @page{size:A4;margin:0}
 @media print{body{background:#fff}.ui{display:none!important}#out.on{padding:0}.pg{margin:0;border:0;max-width:none;width:210mm}:root{padding:0}}
 </style></head><body>
-<div class="ui w">
-<h1>Pembuat LPJ ARKAS</h1>
-<p class="sub">Impor BKU dari ARKAS, lalu kuitansi, SPPD, daftar honor, daftar hadir, berita acara, dan SPTB siap dicetak. Data hanya tersimpan di peramban Anda.</p>
-<nav id="nav"><button data-t="1" class="on">1. Impor BKU</button><button data-t="2">2. Transaksi</button><button data-t="3">3. Data sekolah</button><button data-t="4">4. Cetak</button></nav>
+<div class="ui app"><aside class="sb"><div class="brand"><span class="lgo">🧾</span><div><b>LPJ ARKAS</b><small>Pembuat dokumen LPJ</small></div></div><nav id="nav"><button data-t="0" data-n="Dashboard" data-s="Ringkasan data LPJ sekolah Anda." class="on"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg><span>Dashboard</span></button><button data-t="1" data-n="Impor BKU" data-s="Unggah file BKU dari ARKAS (PDF, Excel, CSV, atau teks)."><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v4h16v-4"/></svg><span>Impor BKU</span></button><button data-t="2" data-n="Transaksi" data-s="Periksa dan lengkapi hasil bacaan sebelum dicetak."><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Transaksi</span></button><button data-t="3" data-n="Data sekolah" data-s="Identitas sekolah, penandatangan, dan kop surat."><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg><span>Data sekolah</span></button><button data-t="4" data-n="Cetak dokumen" data-s="Pilih dokumen, buat pratinjau, lalu cetak."><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z"/></svg><span>Cetak dokumen</span></button></nav><div class="sbf">Data tersimpan di peramban Anda, tidak dikirim ke server.</div></aside><main class="mn"><header class="tp"><div><h1 id="ttl">Dashboard</h1><p class="sub" id="sst">Ringkasan data LPJ sekolah Anda.</p></div><button class="b" id="thm">Ganti tema</button></header>
+<section class="tab on" id="t0"></section>
 
-<section class="tab on" id="t1"><h2>Impor satu atau beberapa file BKU</h2>
+<section class="tab" id="t1"><h2>Impor satu atau beberapa file BKU</h2>
 <div class="dz" id="dz">Tarik file ke sini, atau <button class="b" id="pick">pilih file</button><br><span class="note">PDF, Excel (.xlsx/.xls), CSV, atau teks. BKU ARKAS PDF dibaca per kolom. Boleh banyak file sekaligus, misalnya BKU per bulan. Transaksi ganda otomatis dilewati.</span>
 <input type="file" id="fi" multiple accept=".pdf,.xlsx,.xls,.csv,.txt" hidden></div>
 <p class="note">Atau tempel teks BKU di sini:</p>
@@ -104,7 +131,7 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}
 <p class="note">Dokumen dibuat untuk transaksi yang dicentang di langkah 2. Jenis pajak dilewati. Kuitansi tanpa kop surat, dicetak berkelompok di awal lalu diikuti dokumen lain; potong sepanjang garis putus-putus. Jika tombol cetak tidak merespons, buka halaman ini di tab sendiri.</p>
 <div class="row"><button class="b p" id="bp">Buat pratinjau</button><button class="b p" id="bc">Cetak</button><button class="b" id="bx">Tutup pratinjau</button></div><div class="note" id="bs"></div></section>
 <p class="note" style="margin-top:14px">Aplikasi ini berjalan sepenuhnya di peramban Anda: berkas BKU dan data sekolah tidak dikirim ke server mana pun. Format dokumen dapat berbeda antar daerah, jadi periksa kembali hasil cetak sebelum dipakai sebagai bukti LPJ.</p>
-</div>
+</main></div>
 <div id="out"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -172,7 +199,7 @@ const dz=$("#dz");$("#pick").onclick=()=>$("#fi").click();$("#fi").onchange=e=>{
 dz.ondragover=e=>{e.preventDefault();dz.classList.add("h")};dz.ondragleave=()=>dz.classList.remove("h");dz.ondrop=e=>{e.preventDefault();dz.classList.remove("h");handle([...e.dataTransfer.files])};
 $("#pbtn").onclick=()=>{$("#log").textContent="";merge(parseLines($("#paste").value.split(/\r?\n/)),"Teks tempelan");render()};
 let cf=0;$("#clr").onclick=e=>{if(!cf){cf=1;e.target.textContent="Klik lagi untuk menghapus";setTimeout(()=>{cf=0;e.target.textContent="Hapus semua transaksi"},3000)}else{S.tx=[];save();render();cf=0;e.target.textContent="Hapus semua transaksi"}};
-document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#nav button,.tab").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("#t"+b.dataset.t).classList.add("on")});
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#nav button,.tab").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("#t"+b.dataset.t).classList.add("on");$("#ttl").textContent=b.dataset.n;$("#sst").textContent=b.dataset.s;dash();scrollTo(0,0)});
 function vis(){const q=$("#q").value.toLowerCase(),m=$("#fm").value;return S.tx.filter(t=>(!m||t.tgl.slice(0,7)===m)&&(!q||(t.uraian+t.rek+t.bukti+t.penerima).toLowerCase().includes(q)))}
 function render(){const ms=[...new Set(S.tx.map(t=>t.tgl.slice(0,7)))],cur=$("#fm").value;$("#fm").innerHTML='<option value="">Semua bulan</option>'+ms.map(m=>`<option value="${m}">${BL[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join("");$("#fm").value=ms.includes(cur)?cur:"";
 $("#tb").innerHTML=vis().map(t=>`<tr data-id="${t.id}"><td><input type="checkbox" data-k="sel" ${t.sel?"checked":""}></td><td><input type="date" data-k="tgl" value="${t.tgl}"></td><td><input data-k="bukti" value="${esc(t.bukti)}"><div class="note">${(t.items||[]).length} rincian</div></td><td><input data-k="keg" value="${esc(t.keg)}"><input data-k="rek" value="${esc(t.rek)}"></td><td><textarea data-k="uraian">${esc(t.uraian)}</textarea></td><td><input type="number" data-k="jml" value="${t.jml}"></td><td><select data-k="jenis">${JN.map(j=>`<option ${j===t.jenis?"selected":""}>${j}</option>`).join("")}</select></td><td><input data-k="penerima" value="${esc(t.penerima)}"></td><td><textarea data-k="peserta" placeholder="Nama;Jabatan;Jumlah">${esc(t.peserta)}</textarea></td><td><input data-k="tujuan" value="${esc(t.tujuan)}" placeholder="${esc(S.cfg.tujuan)}"></td><td><textarea data-k="kegiatan">${esc(t.kegiatan||S.kg[t.keg]||"")}</textarea></td><td><label class="note"><input type="checkbox" data-k="kw" ${t.kw!==false?"checked":""}>Kuitansi</label><br><label class="note"><input type="checkbox" data-k="nt" ${t.nt?"checked":""}>Nota</label></td><td><button class="b d" data-del="1">×</button></td></tr>`).join("");stat()}
@@ -228,4 +255,11 @@ $("#bc").onclick=()=>{if(build())setTimeout(()=>window.print(),200)};
 $("#bx").onclick=()=>{$("#out").classList.remove("on");$("#out").innerHTML=""};
 render();
 if(S.tx.length)$("#log").textContent=`${S.tx.length} transaksi tersimpan dari sesi sebelumnya.`;
+
+function dash(){const T=S.tx,c=S.cfg,sel=T.filter(t=>t.sel),tot=a=>a.reduce((x,t)=>x+(+t.jml||0),0),by={};T.forEach(t=>by[t.jenis]=(by[t.jenis]||0)+(+t.jml||0));const mx=Math.max(1,...Object.values(by)),ms=new Set(T.map(t=>t.tgl.slice(0,7))).size,need=[["sekolah","Nama sekolah"],["npsn","NPSN"],["kepsek","Kepala Sekolah"],["bendahara","Bendahara"],["tahun","Tahun anggaran"],["dinas","Baris dinas di kop"]],ok=need.filter(n=>c[n[0]]).length,rec=[...T].sort((a,b)=>a.tgl<b.tgl?1:-1).slice(0,5);
+$("#t0").innerHTML=`<div class="kpi"><div class="kc"><small>Total transaksi</small><b>${T.length}</b><i>${ms} bulan terimpor</i></div><div class="kc"><small>Total belanja</small><b>${rp(tot(T))}</b><i>seluruh transaksi</i></div><div class="kc"><small>Dipilih untuk dicetak</small><b>${sel.length}</b><i>${rp(tot(sel))}</i></div><div class="kc"><small>Kelengkapan data</small><b>${ok}/${need.length}</b><i>${ok===need.length?"Siap dicetak":"Lengkapi data sekolah"}</i></div></div><div class="dg"><div class="cd"><h2>Belanja per jenis</h2>${Object.keys(by).length?Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><span class="tr"><i style="width:${v/mx*100}%"></i></span><b>${rp(v)}</b></div>`).join(""):'<p class="note">Belum ada data. Mulai dengan mengimpor BKU.</p>'}<h2 style="margin-top:22px">Transaksi terbaru</h2>${rec.length?`<table class="t"><tbody>${rec.map(t=>`<tr><td>${dmy(t.tgl)}</td><td>${esc(String(t.uraian).slice(0,60))}</td><td style="text-align:right">${rp(t.jml)}</td></tr>`).join("")}</tbody></table>`:'<p class="note">Belum ada transaksi.</p>'}</div><div><div class="cd" style="margin-bottom:14px"><h2>Mulai cepat</h2><div class="qa"><button class="b p" data-go="1">Impor BKU</button><button class="b" data-go="2">Periksa transaksi</button><button class="b" data-go="4">Cetak dokumen</button></div></div><div class="cd"><h2>Data sekolah</h2><ul class="ckl">${need.map(n=>`<li class="${c[n[0]]?"ok":""}">${n[1]}</li>`).join("")}</ul><button class="b" data-go="3">Atur data sekolah</button></div></div></div>`}
+$("#t0").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)document.querySelector(`#nav [data-t="${g.dataset.go}"]`).click()});
+try{const th=localStorage.getItem("lpj_theme");if(th)document.documentElement.dataset.theme=th}catch(e){}
+$("#thm").onclick=()=>{const r=document.documentElement,d=r.dataset.theme==="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.theme=d?"light":"dark";try{localStorage.setItem("lpj_theme",r.dataset.theme)}catch(e){}};
+dash();
 </script></body></html>
