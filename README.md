@@ -8,6 +8,15 @@ berita acara, dan SPTB dari BKU ARKAS (PDF, Excel, CSV, atau teks).
   untuk memindahkan data antar perangkat.
 - Kuitansi tanpa kop surat, ukuran 21 x 9,9 cm (3 per halaman A4) atau 2 per halaman A4.
 
+## Kertas Kerja RKAS
+Menu **Kertas Kerja** menyusun RKAS format ARKAS (kolom, semester, dan bulan sama dengan template),
+memberi saran kode kegiatan dan rekening belanja, dan mengunduh .xlsx berumus.
+Dasar: Permendikdasmen No. 8 Tahun 2026 dan kode referensi ARKAS 4 (BOS) 2026.
+Kontrol otomatis: buku minimal 10% pagu, honor maksimal 20% (negeri) atau 40% (swasta),
+pemeliharaan prasarana maksimal 20%, uraian maksimal 500 karakter. Tombol **Generate**
+membuat draf dari pagu; **Impor Excel RKAS** membaca file berformat sama dengan contoh.
+Kode referensi dapat berubah di ARKAS 4: cocokkan sebelum mengunggah.
+
 ## Menjalankan
 Buka `index.html` di peramban, atau pasang di hosting statis (Vercel, GitHub Pages, Netlify).
 
