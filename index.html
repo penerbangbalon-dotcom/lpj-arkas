@@ -101,7 +101,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--ac)}
 <textarea id="paste" rows="4" style="width:100%" placeholder="Salin baris BKU dari ARKAS, satu transaksi per baris"></textarea>
 <div class="row"><button class="b" id="pbtn">Baca teks tempelan</button><button class="b d" id="clr">Hapus semua transaksi</button></div>
 <div class="row"><button class="b" id="bkx">Simpan cadangan (.json)</button><label class="b" style="cursor:pointer">Buka cadangan<input type="file" id="bki" accept=".json,application/json" hidden></label></div>
-<p class="note">Data hanya tersimpan di peramban ini dan hilang jika riwayat peramban dibersihkan atau Anda berpindah perangkat. Simpan cadangan secara berkala, lalu buka di perangkat lain.</p>
+<p class="note">Setelah Anda masuk, data tersimpan otomatis di akun Supabase Anda dan bisa dibuka dari perangkat lain. Tanpa masuk, data hanya di peramban ini. Cadangan .json tetap tersedia.</p>
 <div class="log" id="log"></div></section>
 
 <section class="tab" id="t2"><h2>Transaksi hasil baca</h2>
@@ -131,19 +131,24 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--ac)}
 <p class="note">Dokumen dibuat untuk transaksi yang dicentang di langkah 2. Jenis pajak dilewati. Kuitansi tanpa kop surat, dicetak berkelompok di awal lalu diikuti dokumen lain; potong sepanjang garis putus-putus. Jika tombol cetak tidak merespons, buka halaman ini di tab sendiri.</p>
 <div class="row"><button class="b p" id="bp">Buat pratinjau</button><button class="b p" id="bc">Cetak</button><button class="b" id="bx">Tutup pratinjau</button></div><div class="note" id="bs"></div></section>
 <section class="tab" id="t5"><h2>Kertas Kerja RKAS (format ARKAS)</h2>
-<p class="note">Dasar: Permendikdasmen No. 8 Tahun 2026 (Juknis BOSP) dan kode referensi kegiatan ARKAS 4 untuk BOS. Kode kegiatan dan rekening disarankan otomatis. Cocokkan kembali dengan Kertas Kerja 2027 di ARKAS 4 sebelum disahkan. Identitas sekolah dan penandatangan diambil dari menu Data sekolah.</p>
+<p class="note">Dasar: Permendikdasmen No. 8 Tahun 2026 (Juknis BOSP) dan kode referensi kegiatan ARKAS 4 untuk BOS. Kode kegiatan dan rekening disarankan otomatis. Cocokkan kembali dengan Kertas Kerja 2027 di ARKAS 4 sebelum disahkan. Identitas sekolah dan penandatangan kertas kerja diisi pada bagian Sekolah untuk kertas kerja di bawah (terpisah dari sekolah BKU).</p>
 <div class="g" id="rkf"></div>
 <div class="row"><button class="b p" id="rkg">Generate draf kertas kerja</button><label class="b" style="cursor:pointer">Impor Excel RKAS<input type="file" id="rkimp" accept=".xlsx,.xls" hidden></label><button class="b" id="rka">+ Tambah baris</button><button class="b p" id="rkx">Unduh Excel (.xlsx)</button><button class="b d" id="rkc0">Kosongkan</button></div>
 <div class="note" id="rkm" style="white-space:pre-wrap"></div>
 <h2 style="margin-top:16px">Kontrol juknis</h2><div id="rkc"></div>
-<div class="tw"><table class="t"><thead><tr><th>Kode keg.</th><th>Rekening belanja</th><th>Uraian</th><th>Vol</th><th>Satuan</th><th>Tarif (Rp)</th><th>Vol</th><th>Satuan</th><th>Bulan</th><th>Jumlah</th><th></th></tr></thead><tbody id="rkt"></tbody></table></div><datalist id="dlk"></datalist></section>
+<div class="tw"><table class="t"><thead><tr><th>Kode keg.</th><th>Rekening belanja</th><th>Uraian</th><th>Vol</th><th>Satuan</th><th>Tarif (Rp)</th><th>Vol</th><th>Satuan</th><th>Bulan</th><th>Jumlah</th><th></th></tr></thead><tbody id="rkt"></tbody></table></div><datalist id="dlk"></datalist>
+<h2 style="margin-top:16px">Referensi kode kegiatan dan paket cepat</h2>
+<p class="note">Cari kode kegiatan ARKAS 4 BOS 2026 lalu klik + Baris, atau pilih paket cepat (lomba O2SN/FLS2N, majalah, buku administrasi kelas, belanja modal). Tarif sengaja 0: isi sesuai batas harga dinas.</p>
+<div class="row"><select id="tpl"><option value="">+ Paket cepat...</option></select><input id="rfq" placeholder="Cari: lomba, majalah, laptop, 05.09, honor..." style="flex:1;min-width:220px"></div>
+<div class="tw" style="max-height:300px;overflow:auto"><table class="t"><tbody id="rfb"></tbody></table></div></section>
 
-<p class="note" style="margin-top:14px">Aplikasi ini berjalan sepenuhnya di peramban Anda: berkas BKU dan data sekolah tidak dikirim ke server mana pun. Format dokumen dapat berbeda antar daerah, jadi periksa kembali hasil cetak sebelum dipakai sebagai bukti LPJ.</p>
+<p class="note" style="margin-top:14px">Berkas BKU dibaca di peramban Anda. Data transaksi, data sekolah, dan kertas kerja disimpan ke akun Supabase Anda hanya saat Anda masuk. Format dokumen dapat berbeda antar daerah, jadi periksa kembali hasil cetak sebelum dipakai sebagai bukti LPJ.</p>
 </main></div>
 <div id="out"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),LS="lpj_arkas_v1";
@@ -151,9 +156,16 @@ const BL=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","Se
 const JN=["barang","jasa","honor","perjalanan","rapat","lain","pajak"];
 const F=[["sekolah","Nama sekolah"],["npsn","NPSN"],["alamat","Alamat sekolah"],["kec","Kecamatan"],["kab","Kabupaten"],["prov","Provinsi"],["kota","Tempat penandatanganan"],["kepsek","Nama Kepala Sekolah"],["nipKepsek","NIP Kepala Sekolah"],["bendahara","Nama Bendahara"],["nipBend","NIP Bendahara"],["sumber","Sumber dana"],["tahun","Tahun anggaran"],["tujuan","Tujuan SPPD (bawaan)"],["dinas","Baris dinas di kop (mis. DINAS PENDIDIKAN DAN KEBUDAYAAN)"],["korwil","Baris koordinator wilayah di kop (opsional)"],["alamatKop","Alamat di kop (kosong = alamat sekolah)"],["email","E-mail di kop (opsional)"],["noSppd","Nomor urut SPPD pertama"],["nomorSppd","Format nomor SPPD, {no} dan {tahun} terisi otomatis (mis. 400.3.5/{no}-SD/{tahun})"],["toko","Nama toko bawaan (nota)"]];
 const D={sekolah:"",npsn:"",alamat:"",kec:"",kab:"",prov:"",kota:"",kepsek:"",nipKepsek:"",bendahara:"",nipBend:"",sumber:"",tahun:"",noSppd:"1",nomorSppd:"{no}/SPPD/{tahun}",dinas:"",korwil:"",alamatKop:"",email:"",logoL:"",logoR:"",tujuan:"",toko:"",kop:""};
-let S={cfg:{...D},tx:[],kg:{}};
-try{const r=JSON.parse(localStorage.getItem(LS)||"null");if(r){S.cfg={...D,...r.cfg};S.tx=r.tx||[];S.kg=r.kg||{};if(r.rk)S.rk=r.rk}}catch(e){}
-function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){$("#log").textContent+="\nPeringatan: penyimpanan peramban penuh atau diblokir."}}
+const gid=()=>crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c=="x"?r:r&3|8).toString(16)});
+const LS2="lpj_arkas_v2";let W={schools:{},bku:{},rk:{},act:{bku:"",rk:""}},dirty=new Set(),pt=0,S={cfg:{...D},tx:[],kg:{}};
+function mkSchool(cfg){const id=gid();W.schools[id]={id,cfg:{...D,...cfg}};W.bku[id]={tx:[],kg:{}};W.rk[id]=null;dirty.add(id);return id}
+function useBku(id){W.act.bku=id;S.cfg=W.schools[id].cfg;S.tx=W.bku[id].tx;S.kg=W.bku[id].kg}
+function fixAct(){const ks=Object.keys(W.schools);if(!ks.length){const i=mkSchool({});W.act={bku:i,rk:i};return}if(!W.schools[W.act.bku])W.act.bku=ks[0];if(!W.schools[W.act.rk])W.act.rk=W.act.bku}
+try{const o=JSON.parse(localStorage.getItem(LS2)||"null");if(o&&o.schools)W={...W,...o};else{const r=JSON.parse(localStorage.getItem(LS)||"null");if(r){const i=mkSchool(r.cfg);W.bku[i]={tx:r.tx||[],kg:r.kg||{}};W.rk[i]=r.rk||null;W.act={bku:i,rk:i}}}}catch(e){}
+fixAct();useBku(W.act.bku);S.rk=W.rk[W.act.rk]||undefined;
+const RC=()=>W.schools[W.act.rk].cfg;
+function save(){W.schools[W.act.bku].cfg=S.cfg;W.bku[W.act.bku]={tx:S.tx,kg:S.kg};dirty.add(W.act.bku);dirty.add(W.act.rk);if(S.rk)W.rk[W.act.rk]=S.rk;
+try{localStorage.setItem(LS2,JSON.stringify(W))}catch(e){$("#log").textContent+="\nPeringatan: penyimpanan peramban penuh atau diblokir."}clearTimeout(pt);pt=setTimeout(()=>typeof push==="function"&&push(),1200)}
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rp=n=>"Rp "+Math.round(n).toLocaleString("id-ID"),up=s=>esc(String(s||"").toUpperCase());
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -275,12 +287,12 @@ dash();
 <script>
 /* ===== Kertas Kerja RKAS: Permendikdasmen 8/2026, kode referensi ARKAS 4 (BOS) ===== */
 (()=>{
-const R={BG:"5.1.02.01.01.0001",BK:"5.1.02.01.01.0005",ATK:"5.1.02.01.01.0024",CT:"5.1.02.01.01.0026",PR:"5.1.02.01.01.0030",OR:"5.1.02.01.01.0034",MM:"5.1.02.01.01.0052",NS:"5.1.02.02.01.0003",HG:"5.1.02.02.01.0013",TK:"5.1.02.02.01.0016",AD:"5.1.02.02.01.0026",KB:"5.1.02.02.01.0030",AI:"5.1.02.02.01.0060",LS:"5.1.02.02.01.0061",KR:"5.1.02.02.01.0062",NT:"5.1.02.02.01.0063",RG:"5.1.02.02.01.0066",SW:"5.1.02.02.04.0037",PC:"5.1.02.03.02.0405",PD:"5.1.02.04.01.0003",PM:"5.1.02.04.01.0004",MB:"5.2.02.05.02.0001"};
-const RKN={[R.BG]:"Belanja Bahan-Bahan Bangunan dan Konstruksi",[R.BK]:"Belanja Bahan-Bahan Baku Praktek KBM",[R.ATK]:"Belanja Alat/Bahan untuk Kegiatan Kantor-Alat Tulis Kantor",[R.CT]:"Belanja Alat/Bahan untuk Kegiatan Kantor-Bahan Cetak dan Penggandaan",[R.PR]:"Belanja Alat/Bahan untuk Kegiatan Kantor-Perabot Kantor",[R.OR]:"Belanja Alat/Bahan untuk Kegiatan Kantor-Perlengkapan Pendukung Olahraga",[R.MM]:"Belanja Makanan dan Minuman Rapat",[R.NS]:"Honorarium Narasumber atau Pembahas, Moderator, Pembawa Acara, dan Panitia",[R.HG]:"Belanja Jasa Tenaga Pendidikan / Honorarium Guru",[R.TK]:"Belanja Jasa Tenaga Penanganan Prasarana dan Sarana Umum / Upah Tukang",[R.AD]:"Belanja Jasa Tenaga Administrasi",[R.KB]:"Belanja Jasa Tenaga Kebersihan",[R.AI]:"Belanja Tagihan Air",[R.LS]:"Belanja Tagihan Listrik",[R.KR]:"Belanja Langganan Jurnal/Surat Kabar/Majalah",[R.NT]:"Belanja Kawat/Faksimili/Internet/TV Berlangganan",[R.RG]:"Belanja Registrasi/Keanggotaan",[R.SW]:"Belanja Sewa Kendaraan Bermotor Angkutan Barang",[R.PC]:"Belanja Pemeliharaan Komputer-Komputer Unit-Personal Computer",[R.PD]:"Belanja Perjalanan Dinas Dalam Kota / Dalam Daerah",[R.PM]:"Belanja Perjalanan Dinas Paket Meeting Dalam Kota",[R.MB]:"Belanja Modal Mebel"};
-const SUG={"02.02":[R.BK,R.CT],"03.02":[R.BK,R.CT,R.NT],"05.02":[R.BK,R.CT],"02.03":[R.CT,R.MM,R.ATK],"03.01":[R.CT,R.MM,R.ATK],"03.03":[R.CT,R.MM,R.ATK,R.OR,R.PD,R.NS,R.RG,R.SW],"03.04":[R.CT,R.ATK,R.MM],"08.04":[R.CT,R.ATK,R.MM],"03.05":[R.ATK,R.CT,R.PD,R.PC,R.MM],"06.05":[R.ATK,R.CT,R.MM,R.PD,R.PM,R.NT,R.PC],"07.05":[R.CT,R.ATK,R.MM],"05.05":[R.CT,R.ATK,R.BK],"02.06":[R.MM,R.RG,R.PD,R.NS],"04.06":[R.MM,R.RG,R.PD,R.NS],"08.06":[R.MM,R.RG,R.PD,R.NS],"05.08":[R.BG,R.TK,R.OR,R.PR,R.PC],"06.07":[R.LS,R.AI,R.NT,R.KR],"07.12":[R.HG,R.AD,R.KB],"06.07.01":[R.LS],"06.07.03":[R.AI],"06.07.05":[R.NT],"06.07.09":[R.KR],"07.12.01":[R.HG],"07.12.03":[R.AD],"07.12.04":[R.KB,R.AD]};
+const R={BG:"5.1.02.01.01.0001",BK:"5.1.02.01.01.0005",ATK:"5.1.02.01.01.0024",CT:"5.1.02.01.01.0026",PR:"5.1.02.01.01.0030",OR:"5.1.02.01.01.0034",MM:"5.1.02.01.01.0052",NS:"5.1.02.02.01.0003",HG:"5.1.02.02.01.0013",TK:"5.1.02.02.01.0016",AD:"5.1.02.02.01.0026",KB:"5.1.02.02.01.0030",AI:"5.1.02.02.01.0060",LS:"5.1.02.02.01.0061",KR:"5.1.02.02.01.0062",NT:"5.1.02.02.01.0063",RG:"5.1.02.02.01.0066",SW:"5.1.02.02.04.0037",PC:"5.1.02.03.02.0405",PD:"5.1.02.04.01.0003",PM:"5.1.02.04.01.0004",MB:"5.2.02.05.02.0001",MP:"5.2.02.10.01.0002",MX:"5.2.02.10.02.0003",MJ:"5.2.02.10.02.0004",AK:"5.2.02.05.01.0005",AS:"5.2.02.05.01.0004"};
+const RKN={[R.BG]:"Belanja Bahan-Bahan Bangunan dan Konstruksi",[R.BK]:"Belanja Bahan-Bahan Baku Praktek KBM",[R.ATK]:"Belanja Alat/Bahan untuk Kegiatan Kantor-Alat Tulis Kantor",[R.CT]:"Belanja Alat/Bahan untuk Kegiatan Kantor-Bahan Cetak dan Penggandaan",[R.PR]:"Belanja Alat/Bahan untuk Kegiatan Kantor-Perabot Kantor",[R.OR]:"Belanja Alat/Bahan untuk Kegiatan Kantor-Perlengkapan Pendukung Olahraga",[R.MM]:"Belanja Makanan dan Minuman Rapat",[R.NS]:"Honorarium Narasumber atau Pembahas, Moderator, Pembawa Acara, dan Panitia",[R.HG]:"Belanja Jasa Tenaga Pendidikan / Honorarium Guru",[R.TK]:"Belanja Jasa Tenaga Penanganan Prasarana dan Sarana Umum / Upah Tukang",[R.AD]:"Belanja Jasa Tenaga Administrasi",[R.KB]:"Belanja Jasa Tenaga Kebersihan",[R.AI]:"Belanja Tagihan Air",[R.LS]:"Belanja Tagihan Listrik",[R.KR]:"Belanja Langganan Jurnal/Surat Kabar/Majalah",[R.NT]:"Belanja Kawat/Faksimili/Internet/TV Berlangganan",[R.RG]:"Belanja Registrasi/Keanggotaan",[R.SW]:"Belanja Sewa Kendaraan Bermotor Angkutan Barang",[R.PC]:"Belanja Pemeliharaan Komputer-Komputer Unit-Personal Computer",[R.PD]:"Belanja Perjalanan Dinas Dalam Kota / Dalam Daerah",[R.PM]:"Belanja Perjalanan Dinas Paket Meeting Dalam Kota",[R.MB]:"Belanja Modal Mebel",[R.MP]:"Belanja Modal Personal Computer (PC unit, laptop, tablet)",[R.MX]:"Belanja Modal Peralatan Personal Computer (printer, scanner, monitor, UPS)",[R.MJ]:"Belanja Modal Peralatan Jaringan",[R.AK]:"Belanja Modal Alat Kantor Lainnya",[R.AS]:"Belanja Modal Alat Penyimpan Perlengkapan Kantor (lemari, rak arsip)"};
+const SUG={"02.02":[R.BK,R.CT],"03.02":[R.BK,R.CT,R.NT],"05.02":[R.BK,R.CT],"02.03":[R.CT,R.MM,R.ATK],"03.01":[R.CT,R.MM,R.ATK],"03.03":[R.CT,R.MM,R.ATK,R.OR,R.PD,R.NS,R.RG,R.SW],"03.04":[R.CT,R.ATK,R.MM],"08.04":[R.CT,R.ATK,R.MM],"03.05":[R.ATK,R.CT,R.PD,R.PC,R.MM],"06.05":[R.ATK,R.CT,R.MM,R.PD,R.PM,R.NT,R.PC],"07.05":[R.CT,R.ATK,R.MM],"05.05":[R.CT,R.ATK,R.BK],"02.06":[R.MM,R.RG,R.PD,R.NS],"04.06":[R.MM,R.RG,R.PD,R.NS],"08.06":[R.MM,R.RG,R.PD,R.NS],"05.08":[R.BG,R.TK,R.OR,R.PR,R.PC],"06.07":[R.LS,R.AI,R.NT,R.KR],"07.12":[R.HG,R.AD,R.KB],"06.07.01":[R.LS],"06.07.03":[R.AI],"06.07.05":[R.NT],"06.07.09":[R.KR],"07.12.01":[R.HG],"07.12.03":[R.AD],"07.12.04":[R.KB,R.AD],"03.03.19":[R.RG,R.PD,R.MM,R.OR,R.NS],"04.06.08":[R.RG,R.PD,R.MM],"05.09.01":[R.MP],"05.09.02":[R.MP],"05.09.04":[R.MX],"05.08.02":[R.AK,R.AS,R.MB],"05.08.04":[R.MB,R.AK,R.AS],"06.05.08":[R.ATK,R.CT]};
 const sugg=g=>SUG[g]||SUG[g.slice(0,5)]||[];
-const STD={"02":"Pengembangan Standar Isi","03":"Pengembangan Standar Proses","04":"Pengembangan pendidik dan tenaga kependidikan","05":"Pengembangan sarana dan prasarana sekolah","06":"Pengembangan standar pengelolaan","07":"Pengembangan standar pembiayaan","08":"Pengembangan dan implementasi sistem penilaian"};
-const KMP={"02.02":"Pengembangan Perpustakaan","02.03":"Pelaksanaan Kegiatan Pembelajaran dan Ekstrakurikuler","02.06":"Pengembangan Profesi Pendidik dan Tenaga Kependidikan","03.01":"Penerimaan Peserta Didik Baru","03.02":"Pengembangan Perpustakaan","03.03":"Pelaksanaan Kegiatan Pembelajaran dan Ekstrakurikuler","03.04":"Pelaksanaan Kegiatan Asesmen/Evaluasi Pembelajaran","03.05":"Pelaksanaan Administrasi Kegiatan Sekolah","04.06":"Pengembangan Profesi Pendidik dan Tenaga Kependidikan","05.02":"Pengembangan Perpustakaan","05.05":"Pelaksanaan Administrasi Kegiatan Sekolah","05.08":"Pemeliharaan Sarana dan Prasarana Sekolah","05.09":"Penyediaan alat multimedia pembelajaran","06.05":"Pelaksanaan Administrasi Kegiatan Sekolah","06.07":"Pembiayaan Langganan Daya dan Jasa","07.05":"Pelaksanaan Administrasi Kegiatan Sekolah","07.12":"Pembayaran Honor","08.04":"Pelaksanaan Kegiatan Asesmen dan Evaluasi Pembelajaran","08.06":"Pengembangan Profesi Pendidik dan Tenaga Kependidikan"};
+const STD={"01":"Pengembangan Standar Kompetensi Lulusan","02":"Pengembangan Standar Isi","03":"Pengembangan Standar Proses","04":"Pengembangan pendidik dan tenaga kependidikan","05":"Pengembangan sarana dan prasarana sekolah","06":"Pengembangan standar pengelolaan","07":"Pengembangan standar pembiayaan","08":"Pengembangan dan implementasi sistem penilaian"};
+const KMP={"02.02":"Pengembangan Perpustakaan","02.03":"Pelaksanaan Kegiatan Pembelajaran dan Ekstrakurikuler","02.06":"Pengembangan Profesi Pendidik dan Tenaga Kependidikan","03.01":"Penerimaan Peserta Didik Baru","03.02":"Pengembangan Perpustakaan","03.03":"Pelaksanaan Kegiatan Pembelajaran dan Ekstrakurikuler","03.04":"Pelaksanaan Kegiatan Asesmen/Evaluasi Pembelajaran","03.05":"Pelaksanaan Administrasi Kegiatan Sekolah","04.06":"Pengembangan Profesi Pendidik dan Tenaga Kependidikan","05.02":"Pengembangan Perpustakaan","05.05":"Pelaksanaan Administrasi Kegiatan Sekolah","05.08":"Pemeliharaan Sarana dan Prasarana Sekolah","05.09":"Penyediaan alat multimedia pembelajaran","06.05":"Pelaksanaan Administrasi Kegiatan Sekolah","06.07":"Pembiayaan Langganan Daya dan Jasa","07.05":"Pelaksanaan Administrasi Kegiatan Sekolah","07.12":"Pembayaran Honor","08.04":"Pelaksanaan Kegiatan Asesmen dan Evaluasi Pembelajaran","08.06":"Pengembangan Profesi Pendidik dan Tenaga Kependidikan","08.03":"Pelaksanaan Kegiatan Pembelajaran dan Ekstrakurikuler","06.06":"Pengembangan Profesi Pendidik dan Tenaga Kependidikan"};
 let KS=`02.02.01|Pemberdayaan perpustakaan untuk pengembangan minat baca peserta didik
 02.03.01|Penyusunan kurikulum
 02.06.01|Diskusi kolaborasi pengembangan RPP dalam komunitas belajar
@@ -407,7 +419,10 @@ let KS=`02.02.01|Pemberdayaan perpustakaan untuk pengembangan minat baca peserta
 08.04.08|Persiapan dan pelaksanaan asesmen sekolah (termasuk berbasis komputer)
 08.04.09|Kriteria dan ketentuan kenaikan kelas
 08.04.10|Kompetensi ketuntasan minimal mata pelajaran
-08.06.01|Fasilitasi pengembangan kompetensi guru melalui pelatihan dan diseminasi`;
+08.06.01|Fasilitasi pengembangan kompetensi guru melalui pelatihan dan diseminasi
+06.06.01|Kerja sama dengan sekolah bertaraf internasional untuk peningkatan kompetensi guru
+08.03.01|Seleksi peserta didik untuk program kelas bilingual
+08.03.02|Seleksi peserta didik untuk program kelas akselerasi`;
 ["keimanan dan akhlak mulia","gotong royong","kreativitas","nalar kritis","kebinekaan global","kemandirian"].forEach((t,i)=>KS+=`\n04.06.3${i+1}|Pemahaman guru tentang Profil Pelajar Pancasila: ${t}`);
 const KGI={};KS.split("\n").forEach(l=>{const[a,b]=l.split("|");KGI[a]=b});
 const num=x=>+x||0,jml=r=>num(r.v1)*num(r.t)*num(r.v2),fmt=n=>Math.round(n).toLocaleString("id-ID");
@@ -435,6 +450,8 @@ bad(r=>!(jml(r)>0),"jumlah nol (volume atau tarif belum terisi)");
 bad(r=>!mons(r.bl).length,"bulan pelaksanaan belum diisi");
 bad(r=>String(r.u).length>500,"uraian melebihi 500 karakter (batas ARKAS 4)","e");
 bad(r=>/bangun(an)? baru|gedung baru|investasi|deposito|saham|reksa ?dana|rekening pribadi/i.test(r.u),"uraian memuat belanja yang dilarang juknis (bangunan baru, investasi, transfer pribadi)","e");
+Object.keys(STD).forEach(sd=>{const n=rs.filter(r=>String(r.keg).startsWith(sd+".")),t=n.reduce((x,r)=>x+jml(r),0);if(sd==="01")a("i",`Standar 01 ${STD[sd]}: tidak ada kode kegiatan 01 pada referensi ARKAS 4 BOS 2026. Kegiatannya dianggarkan lewat standar lain (mis. 03.03.xx ekstrakurikuler, lomba, pembinaan); tanyakan ke dinas bila diminta eksplisit.`);else a(n.length?"o":"w",`Standar ${sd} ${STD[sd]}: ${n.length?n.length+" baris, "+rp(t)+" ("+pc(t)+")":"belum ada kegiatan. Delapan standar harus terpenuhi"}.`)});
+const mo=sm(r=>/^5\.2\./.test(r.rek));if(mo>0)a("i",`Belanja modal (5.2.xx) ${rp(mo)} = ${pc(mo)}. Cocokkan dengan syarat juknis dan ketentuan dinas.`);
 if(ho>0)a("i","Honor: penerima non-ASN, terdata di Dapodik, guru ber-NUPTK dan belum menerima tunjangan profesi, tendik bersurat penugasan kepala sekolah.");
 a("i","Harga satuan harus berada dalam batas harga dari dinas pendidikan; belanja barang/jasa mengikuti Permendikdasmen No. 15 Tahun 2026 dan SIPLah.");return L}
 function chk(){const I={o:"✓",w:"▲",e:"✕",i:"•"},C={o:"var(--ac)",w:"#b7791f",e:"var(--warn)",i:"var(--mut)"};$("#rkc").innerHTML=list().map(([l,t])=>`<div style="padding:3px 0;color:${C[l]}"><b>${I[l]}</b> ${esc(t)}</div>`).join("")}
@@ -451,6 +468,7 @@ const rows=[],A=(keg,rek,u,v1,s1,t,v2,s2,bl)=>rows.push({id:uid(),keg,rek,u,v1,s
 const H=[[+k.hn,+k.ht,R.HG,"07.12.01","Honor guru non-ASN (terdata Dapodik, ber-NUPTK, belum menerima tunjangan profesi)"],[+k.ha,+k.hat,R.AD,"07.12.03","Honor tenaga administrasi non-ASN (terdata Dapodik, bersurat penugasan)"]],hs=H.reduce((a,h)=>a+h[0]*h[1]*12,0),f=hs>cap?cap/hs:1;
 if(f<1)N.push(`Honor diturunkan agar tidak melebihi batas ${k.neg?20:40}% pagu (${rp(cap)}).`);
 H.forEach(h=>{if(h[0]>0&&h[1]>0)A(h[3],h[2],h[4],h[0],"orang",f<1?Math.floor(h[1]*f/1000)*1000:h[1],12,"bulan","1-12")});
+A("02.02.01",R.CT,"Kegiatan literasi dan penguatan fungsi perpustakaan sekolah",1,"paket",T(.01),1,"kegiatan","3");
 A("05.02.03",R.BK,"Buku teks utama/pendamping peserta didik",V(.065,50000),"eks",50000,1,"kegiatan","7");
 A("05.02.05",R.BK,"Buku pengayaan dan referensi perpustakaan",V(.04,40000),"eks",40000,1,"kegiatan","8");
 [["03.01.01",R.CT,"Penggandaan formulir dan spanduk penerimaan murid baru",.01,"6"],["03.03.02",R.CT,"Penggandaan bahan literasi dan numerasi",.02,"2,8"],["03.03.07",R.OR,"Perlengkapan pendukung olahraga ekstrakurikuler",.02,"2,8"],["08.04.06",R.CT,"Penggandaan soal penilaian sumatif semester dan kenaikan kelas",.025,"5,12"],["08.04.08",R.CT,"Penyiapan dan pelaksanaan asesmen sekolah",.015,"4"],["06.05.08",R.ATK,"Bahan habis pakai: ATK dan tinta printer",.03,"1-12"],["07.05.02",R.CT,"Penggandaan laporan dan surat-menyurat",.015,"1-12"],["04.06.01",R.MM,"Konsumsi komunitas belajar di satuan pendidikan",.02,"2,5,8,11"],["04.06.02",R.PD,"Perjalanan dinas KKG/KKKS dalam daerah",.01,"1-12"],["05.08.01",R.BG,"Bahan pemeliharaan ruang kelas dan bangunan",.05,"3"],["05.08.01",R.TK,"Upah tukang pemeliharaan ruang kelas",.02,"3"]].forEach(a=>A(a[0],a[1],a[2],1,"paket",T(a[3]),1,"kegiatan",a[4]));
@@ -466,7 +484,7 @@ A.forEach(a=>{const t=+a[9],v1=+a[7];if(!(t>0&&v1>0))return;const m=[14,15,16,17
 if(!rows.length)throw new Error("tidak ada baris rincian (volume dan tarif terisi) pada sheet pertama");if(S.rk.rows.length&&!confirm("Baris saat ini akan diganti hasil impor. Lanjutkan?"))return;
 S.rk.rows=rows;save();draw();$("#rkm").textContent=`Impor ${rows.length} baris rincian dari ${fl.name}. Periksa panel kontrol untuk kode yang perlu diperbaiki.`}catch(err){$("#rkm").textContent="Gagal impor: "+(err.message||err)}};
 $("#rkx").onclick=async()=>{if(!window.ExcelJS){alert("Pustaka ExcelJS belum termuat. Periksa koneksi internet.");return}
-const k=S.rk,c=S.cfg,Y=c.tahun||"2027",wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("RKAS "+Y,{views:[{state:"frozen",xSplit:7,ySplit:13}]}),Bd={style:"thin"},BD={top:Bd,left:Bd,bottom:Bd,right:Bd},NF="#,##0",CL=n=>{let s="";for(;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s},mc=i=>CL(i<6?15+i:16+i);
+const k=S.rk,c=RC(),Y=c.tahun||"2027",wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("RKAS "+Y,{views:[{state:"frozen",xSplit:7,ySplit:13}]}),Bd={style:"thin"},BD={top:Bd,left:Bd,bottom:Bd,right:Bd},NF="#,##0",CL=n=>{let s="";for(;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s},mc=i=>CL(i<6?15+i:16+i);
 [6,7,19,2,11,2,72,8,9,14,8,10,15,15,12,12,12,12,12,12,15,12,12,12,12,12,12,15,15].forEach((w,i)=>ws.getColumn(i+1).width=w);
 const put=(a,v,o={})=>{const x=ws.getCell(a);x.value=v;x.font={name:"Arial",size:10,...o.f};if(o.al)x.alignment=o.al;if(o.fill)x.fill={type:"pattern",pattern:"solid",fgColor:{argb:o.fill}};if(o.nf)x.numFmt=o.nf;if(o.bd)x.border=BD;return x},ct={horizontal:"center"};
 [[2,"RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS)"],[3,"TAHUN ANGGARAN "+Y],[4,"BULAN JANUARI s/d DESEMBER TAHUN "+Y]].forEach(([r,v])=>{put("A"+r,v,{f:{bold:1,size:12},al:ct});ws.mergeCells(`A${r}:X${r}`)});
@@ -493,6 +511,65 @@ put("A"+(sr+5),"( ........................ )");put("G"+(sr+5),`${c.kepsek||"....
 ws.pageSetup={orientation:"landscape",paperSize:8,fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:"11:13"};
 const w2=wb.addWorksheet("Kontrol Juknis");w2.getColumn(1).width=10;w2.getColumn(2).width=130;list().forEach(([l,t],i)=>{w2.getCell("A"+(i+1)).value={o:"OK",w:"PERIKSA",e:"LANGGAR",i:"CATATAN"}[l];w2.getCell("B"+(i+1)).value=t});
 const b=new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`RKAS-${Y}-${(c.sekolah||"sekolah").replace(/\W+/g,"-")}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+
+const T=(keg,rek,u,s1,bl)=>[keg,rek,u,s1,bl];
+const TP={"Lomba O2SN (registrasi, transport, konsumsi, perlengkapan)":[T("03.03.19",R.RG,"Registrasi peserta O2SN tingkat kecamatan/kabupaten","orang","8"),T("03.03.19",R.PD,"Transport peserta dan pendamping O2SN (dalam daerah)","orang","8"),T("03.03.19",R.MM,"Konsumsi seleksi dan pembinaan peserta O2SN","paket","7"),T("03.03.19",R.OR,"Perlengkapan latihan O2SN","paket","7")],
+"Lomba FLS2N (registrasi, transport, konsumsi)":[T("03.03.19",R.RG,"Registrasi peserta FLS2N tingkat kecamatan/kabupaten","orang","8"),T("03.03.19",R.PD,"Transport peserta dan pendamping FLS2N (dalam daerah)","orang","8"),T("03.03.19",R.MM,"Konsumsi seleksi dan pembinaan peserta FLS2N","paket","7")],
+"Lomba lain (OSN, pramuka, porseni)":[T("03.03.19",R.RG,"Registrasi peserta lomba OSN/pramuka/porseni","orang","9"),T("03.03.19",R.PD,"Transport peserta dan pendamping lomba (dalam daerah)","orang","9")],
+"Langganan majalah / koran":[T("06.07.09",R.KR,"Langganan majalah dan surat kabar sekolah","paket","1-12")],
+"Buku administrasi kelas":[T("06.05.08",R.ATK,"Buku absensi peserta didik","buku","7"),T("06.05.08",R.ATK,"Buku induk dan buku klapper","buku","7"),T("06.05.08",R.ATK,"Buku leger dan daftar nilai","buku","7"),T("06.05.08",R.ATK,"Buku jurnal mengajar guru","buku","7"),T("06.05.08",R.ATK,"Buku tamu dan buku agenda surat","buku","7"),T("06.05.08",R.ATK,"Map, ordner, dan kertas arsip kelas","paket","7")],
+"Belanja modal TIK (laptop, printer, proyektor)":[T("05.09.02",R.MP,"Laptop untuk pembelajaran dan administrasi","unit","6"),T("05.09.01",R.MP,"Komputer desktop untuk pembelajaran dan administrasi","unit","6"),T("05.09.04",R.MX,"Printer dan scanner","unit","6"),T("05.09.05","","Proyektor dan layar (rekening modal: pilih dari referensi ARKAS 4)","unit","6")],
+"Belanja modal mebel dan penyimpan":[T("05.08.04",R.MB,"Meja dan kursi peserta didik/guru","unit","6"),T("05.08.02",R.AS,"Lemari dan rak arsip","unit","6"),T("05.08.02",R.AK,"Alat kantor lainnya (papan tulis, bel, tiang bendera)","unit","6")]};
+const rfr=()=>{const q=$("#rfq").value.toLowerCase().trim(),L=Object.keys(KGI).filter(c=>!q||(c+" "+KGI[c]+" "+(KMP[c.slice(0,5)]||"")+" "+(STD[c.slice(0,2)]||"")).toLowerCase().includes(q)).slice(0,60);
+$("#rfb").innerHTML=L.map(c=>`<tr><td><b>${c}</b></td><td>${esc(STD[c.slice(0,2)]||"")}</td><td>${esc(KGI[c])}</td><td class="note">${sugg(c).map(x=>x+" "+esc(RKN[x]||"")).join("<br>")||"isi rekening dari referensi ARKAS"}</td><td><button class="b" data-ad="${c}">+ Baris</button></td></tr>`).join("")||"<tr><td>Tidak ada kode cocok.</td></tr>"};
+$("#rfq").oninput=rfr;
+$("#rfb").onclick=e=>{const c=e.target.dataset.ad;if(!c)return;S.rk.rows.push({id:uid(),keg:c,rek:sugg(c)[0]||"",u:KGI[c],v1:1,s1:"",t:0,v2:1,s2:"kegiatan",bl:"1-12"});save();draw();$("#rkm").textContent="Baris ditambahkan: "+c+". Lengkapi volume, tarif, dan bulan."};
+$("#tpl").innerHTML+=Object.keys(TP).map(k=>`<option>${esc(k)}</option>`).join("");
+$("#tpl").onchange=e=>{const p=TP[e.target.value];if(!p)return;p.forEach(a=>S.rk.rows.push({id:uid(),keg:a[0],rek:a[1],u:a[2],v1:1,s1:a[3],t:0,v2:1,s2:"kegiatan",bl:a[4]}));save();draw();$("#rkm").textContent=`Paket "${e.target.value}" ditambahkan (${p.length} baris). Isi tarif sesuai batas harga dinas.`;e.target.value=""};
+rfr();
 draw();
 })();
-</script></body></html>
+</script>
+<script>
+/* ===== Konfigurasi Supabase: isi dua nilai ini (Project Settings > API) ===== */
+const LPJ_SUPA={url:"https://hmwxolzhyompiyvkcgdr.supabase.co",key:"sb_publishable_aG37gV39CFwKdwPAQJL3Vw_bEaKdO5b"};
+const cloud=(window.supabase&&LPJ_SUPA.url&&LPJ_SUPA.key)?supabase.createClient(LPJ_SUPA.url,LPJ_SUPA.key):null;let user=null;
+document.body.insertAdjacentHTML("beforeend",`<style>#sy{position:fixed;right:12px;bottom:12px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center}@media(max-width:860px){#sy{bottom:76px}}#au{position:fixed;inset:0;z-index:50;background:rgba(10,30,32,.72);display:none;place-items:center}#au.on{display:grid}#au .bx{background:var(--card);padding:22px;border-radius:14px;width:min(360px,92vw);display:flex;flex-direction:column;gap:10px}</style><div id="sy" class="ui"><span id="sys"></span><button class="b" id="out2" style="display:none;padding:2px 10px">Keluar</button></div><div id="au" class="ui"><div class="bx"><h2>Masuk ke LPJ ARKAS</h2><p class="note">Data BKU, sekolah, dan kertas kerja disimpan di akun Supabase Anda dan bisa dibuka dari perangkat mana pun.</p><input id="aem" type="email" placeholder="Email" autocomplete="email"><input id="apw" type="password" placeholder="Kata sandi (min. 6 karakter)" autocomplete="current-password"><div class="row"><button class="b p" id="ain">Masuk</button><button class="b" id="aup">Daftar</button></div><div class="note" id="amsg"></div><button class="b" id="aloc">Lanjut tanpa akun (lokal saja)</button></div></div>`);
+const sy=t=>$("#sys").textContent=t;
+/* ---- UI sekolah: BKU dan kertas kerja punya pilihan sekolah sendiri ---- */
+$("#cf").insertAdjacentHTML("beforebegin",`<div class="row"><label>Sekolah untuk BKU/LPJ: <select id="sb"></select></label><button class="b" id="sbn">+ Sekolah baru</button><button class="b d" id="sbd">Hapus sekolah</button></div><p class="note">Setiap sekolah punya BKU dan datanya sendiri. Menu Kertas Kerja memakai pilihan sekolah tersendiri, jadi BKU sekolah A dan kertas kerja sekolah lain bisa dikerjakan bergantian.</p>`);
+$("#rkf").insertAdjacentHTML("beforebegin",`<h2>Sekolah untuk kertas kerja</h2><div class="row"><select id="rs"></select><button class="b" id="rsn">+ Sekolah baru</button></div><div class="g" id="rki"></div><h2 style="margin-top:16px">Pagu dan honor</h2>`);
+const RF=["sekolah","npsn","alamat","kab","prov","kota","kepsek","nipKepsek","bendahara","nipBend","tahun"],
+opt=i=>`<option value="${i}">${esc(W.schools[i].cfg.sekolah||"(sekolah baru)")}${W.schools[i].cfg.npsn?" · "+esc(W.schools[i].cfg.npsn):""}</option>`;
+function schoolUI(){const h=Object.keys(W.schools).map(opt).join("");$("#sb").innerHTML=h;$("#sb").value=W.act.bku;$("#rs").innerHTML=h;$("#rs").value=W.act.rk;
+$("#rki").innerHTML=F.filter(f=>RF.includes(f[0])).map(f=>`<label>${f[1]}<input data-r="${f[0]}" value="${esc(RC()[f[0]])}"></label>`).join("")}
+const refB=()=>{render();cfrender();kopv();dash();schoolUI()};
+function useRk(id){W.act.rk=id;S.rk=W.rk[id]||undefined;rkLoad(S.rk)}
+$("#sb").onchange=e=>{save();useBku(e.target.value);save();refB()};
+$("#rs").onchange=e=>{save();useRk(e.target.value);save();schoolUI()};
+$("#sbn").onclick=()=>{save();useBku(mkSchool({}));save();refB()};
+$("#rsn").onclick=()=>{save();useRk(mkSchool({}));save();schoolUI()};
+$("#sbd").onclick=async()=>{const i=W.act.bku;if(!confirm("Hapus sekolah ini beserta BKU dan kertas kerjanya? Tidak bisa dibatalkan."))return;delete W.schools[i];delete W.bku[i];delete W.rk[i];dirty.delete(i);if(cloud&&user){const r=await cloud.from("lpj_schools").delete().eq("id",i);if(r.error)sy("Gagal menghapus di server: "+r.error.message)}fixAct();useBku(W.act.bku);useRk(W.act.rk);save();refB()};
+$("#rki").oninput=e=>{const k=e.target.dataset.r;if(k){RC()[k]=e.target.value;save()}};
+$("#rki").onchange=()=>{cfrender();const a=$("#sb").value,b=$("#rs").value;schoolUI();$("#sb").value=a;$("#rs").value=b};
+/* ---- sinkron Supabase ---- */
+async function push(){if(!cloud||!user||!dirty.size)return;const ids=[...dirty],u=user.id,t=new Date().toISOString();dirty.clear();sy("Menyimpan...");
+try{for(const id of ids){const s=W.schools[id];if(!s)continue;let r=await cloud.from("lpj_schools").upsert({id,user_id:u,cfg:s.cfg,updated_at:t});if(r.error)throw r.error;
+r=await cloud.from("lpj_bku").upsert({school_id:id,user_id:u,tx:W.bku[id].tx,kg:W.bku[id].kg,updated_at:t});if(r.error)throw r.error;
+if(W.rk[id]){r=await cloud.from("lpj_rkas").upsert({school_id:id,user_id:u,data:W.rk[id],updated_at:t});if(r.error)throw r.error}}
+sy("Tersimpan di Supabase · "+user.email)}catch(e){ids.forEach(i=>dirty.add(i));sy("Gagal menyimpan: "+(e.message||e))}}
+async function pull(){const q=t=>cloud.from(t).select("*"),[a,b,c]=await Promise.all([q("lpj_schools"),q("lpj_bku"),q("lpj_rkas")]),er=a.error||b.error||c.error;if(er)throw er;
+if(a.data.length){const o=W;W={schools:{},bku:{},rk:{},act:o.act};a.data.forEach(r=>{W.schools[r.id]={id:r.id,cfg:{...D,...r.cfg}};W.bku[r.id]={tx:[],kg:{}};W.rk[r.id]=null});
+b.data.forEach(r=>{if(W.bku[r.school_id])W.bku[r.school_id]={tx:r.tx||[],kg:r.kg||{}}});c.data.forEach(r=>{if(W.rk[r.school_id]!==undefined)W.rk[r.school_id]=r.data});
+Object.keys(o.schools).forEach(i=>{if(!W.schools[i]&&(o.bku[i].tx.length||o.schools[i].cfg.sekolah)){W.schools[i]=o.schools[i];W.bku[i]=o.bku[i];W.rk[i]=o.rk[i];dirty.add(i)}})}
+else Object.keys(W.schools).forEach(i=>dirty.add(i));
+fixAct();useBku(W.act.bku);useRk(W.act.rk);try{localStorage.setItem(LS2,JSON.stringify(W))}catch(e){}refB();await push()}
+async function start(){sy("Memuat data...");try{await pull();$("#out2").style.display=""}catch(e){sy("Gagal memuat: "+(e.message||e))}}
+async function auth(up){const em=$("#aem").value.trim(),pw=$("#apw").value;$("#amsg").textContent="Memproses...";const r=up?await cloud.auth.signUp({email:em,password:pw}):await cloud.auth.signInWithPassword({email:em,password:pw});
+if(r.error){$("#amsg").textContent=r.error.message;return}if(!r.data.session){$("#amsg").textContent="Pendaftaran berhasil. Cek email untuk konfirmasi, lalu masuk.";return}user=r.data.user;$("#au").classList.remove("on");start()}
+$("#ain").onclick=()=>auth(0);$("#aup").onclick=()=>auth(1);
+$("#aloc").onclick=()=>{$("#au").classList.remove("on");sy("Mode lokal (belum masuk)")};
+$("#out2").onclick=async()=>{await push();if(dirty.size&&!confirm("Ada perubahan yang belum tersimpan ke server. Tetap keluar?"))return;await cloud.auth.signOut();localStorage.removeItem(LS2);localStorage.removeItem(LS);location.reload()};
+addEventListener("load",async()=>{schoolUI();if(!cloud){sy("Mode lokal (Supabase belum dikonfigurasi)");return}const{data}=await cloud.auth.getSession();if(data.session){user=data.session.user;start()}else{$("#au").classList.add("on");sy("Belum masuk")}});
+</script>
+</body></html>
