@@ -160,7 +160,12 @@ const D={sekolah:"",npsn:"",alamat:"",kec:"",kab:"",prov:"",kota:"",kepsek:"",ni
 const gid=()=>crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c=="x"?r:r&3|8).toString(16)});
 const LS2="lpj_arkas_v2";let W={schools:{},bku:{},rk:{},act:{bku:"",rk:""}},dirty=new Set(),pt=0,S={cfg:{...D},tx:[],kg:{}};
 function mkSchool(cfg){const id=gid();W.schools[id]={id,cfg:{...D,...cfg}};W.bku[id]={tx:[],kg:{}};W.rk[id]=null;dirty.add(id);return id}
-function useBku(id){W.act.bku=id;S.cfg=W.schools[id].cfg;S.tx=W.bku[id].tx;S.kg=W.bku[id].kg}
+function splitNama(n){const m=String(n||"").trim().match(/^(.+?,\s*[A-Za-z.]+)\s+(.+)$/);return m?[m[1].trim(),m[2].trim()]:null}
+function fixCfg(c){if(!c)return c;let k=String(c.kepsek||""),b=String(c.bendahara||""),m;
+if((m=b.match(/^NIP\.\s*(\d+)/))&&k){const p=splitNama(k);if(p){c.kepsek=p[0];c.bendahara=p[1];c.nipBend=m[1]}}
+b=String(c.bendahara||"");if(/NIP\.|K\s?U\s?I\s?T\s?A/i.test(b))c.bendahara=b.split(/\s+(?:NIP\.|K\s?U\s?I\s?T\s?A)/i)[0].trim();
+["nipKepsek","nipBend"].forEach(f=>{const v=String(c[f]||"");if(/[A-Za-z]/.test(v)){const d=v.match(/^[\d\s.]*\d/);c[f]=d?d[0].trim():""}});return c}
+function useBku(id){W.act.bku=id;S.cfg=fixCfg(W.schools[id].cfg);S.tx=W.bku[id].tx;S.kg=W.bku[id].kg}
 function fixAct(){const ks=Object.keys(W.schools);if(!ks.length){const i=mkSchool({});W.act={bku:i,rk:i};return}if(!W.schools[W.act.bku])W.act.bku=ks[0];if(!W.schools[W.act.rk])W.act.rk=W.act.bku}
 try{const o=JSON.parse(localStorage.getItem(LS2)||"null");if(o&&o.schools)W={...W,...o};else{const r=JSON.parse(localStorage.getItem(LS)||"null");if(r){const i=mkSchool(r.cfg);W.bku[i]={tx:r.tx||[],kg:r.kg||{}};W.rk[i]=r.rk||null;W.act={bku:i,rk:i}}}}catch(e){}
 fixAct();useBku(W.act.bku);S.rk=W.rk[W.act.rk]||undefined;
@@ -184,7 +189,8 @@ if(m=t.match(/Provinsi\s*:\s*(.+?)\s*:\s*(.+?),\s*Kec\.\s*(\S+)\s*:\s*Kab\.\s*(\
 if(m=t.match(/NPSN\s*:\s*(\d{6,})/))s("npsn",m[1]);
 if(m=t.match(/Sumber Dana\s*:\s*([A-Za-z ]+?)(?=\s+\d|\s*$)/))c.sumber=m[1].trim();
 if(m=t.match(/TAHUN\s*:\s*(\d{4})/))c.tahun=m[1];
-if(m=t.match(/Bendahara,\s*(.+?)\s+NIP\.\s*(\d+)\s+(.+?)\s+NIP\.\s*(\d+)/)){s("kepsek",m[1]);s("nipKepsek",m[2]);s("bendahara",m[3]);s("nipBend",m[4])}
+if(m=t.match(/Bendahara,\s*(.+?)\s+NIP\.\s*(\d+)\s+NIP\.\s*(\d+)/)){const p=splitNama(m[1]);if(p){s("kepsek",p[0]);s("bendahara",p[1])}s("nipKepsek",m[2]);s("nipBend",m[3])}
+else if(m=t.match(/Bendahara,\s*(.+?)\s+NIP\.\s*(\d+)\s+([^\d]+?)\s+NIP\.\s*(\d+)/)&&m[3].length<60){s("kepsek",m[1]);s("nipKepsek",m[2]);s("bendahara",m[3]);s("nipBend",m[4])}
 if(m=t.match(/Kec\.\s*(\S+),\s*\d{1,2}\s+[A-Za-z]+\s+\d{4}/))s("kota",m[1])}
 function classify(r,out){const tgl=pd(r.d);if(!tgl)return;const kg=(r.kg.match(/\d{2}\.\d{2}\.\d{2}\./)||[""])[0],u=r.u.replace(/\s+/g," ").trim(),bk=r.bk||"";let q;
 if(/^(BPU|BNU)/.test(bk)&&r.peng>0&&!/^(Setor|Terima|Tarik|Pergeseran|Saldo)/.test(u))out.push({tgl,bukti:bk,keg:kg,rek:r.rek,uraian:u,jml:r.peng});
@@ -229,7 +235,7 @@ function stat(){const v=vis(),s=v.filter(t=>t.sel);$("#stat").textContent=`${v.l
 $("#tb").addEventListener("input",e=>{const tr=e.target.closest("tr"),k=e.target.dataset.k;if(!tr||!k)return;const t=S.tx.find(x=>x.id===tr.dataset.id);t[k]=e.target.type==="checkbox"?e.target.checked:k==="jml"?+e.target.value:e.target.value;save();stat()});
 $("#tb").addEventListener("click",e=>{if(e.target.dataset.del){S.tx=S.tx.filter(x=>x.id!==e.target.closest("tr").dataset.id);save();render()}});
 $("#bkx").onclick=()=>{const b=new Blob([JSON.stringify({app:"lpj-arkas",v:1,data:S})],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="cadangan-lpj-arkas-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-$("#bki").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text()),d=j&&j.app==="lpj-arkas"?j.data:null;if(!d||!Array.isArray(d.tx))throw new Error("bukan file cadangan LPJ ARKAS");if(!confirm("Data saat ini akan diganti dengan isi cadangan. Lanjutkan?"))return;S.cfg={...D,...d.cfg};S.tx=d.tx;S.kg=d.kg||{};if(d.rk&&window.rkLoad)window.rkLoad(d.rk);save();render();cfrender();kopv();$("#log").textContent=`Cadangan dibuka: ${S.tx.length} transaksi.`}catch(err){$("#log").textContent="Gagal membuka cadangan: "+(err.message||err)}};
+$("#bki").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text()),d=j&&j.app==="lpj-arkas"?j.data:null;if(!d||!Array.isArray(d.tx))throw new Error("bukan file cadangan LPJ ARKAS");if(!confirm("Data saat ini akan diganti dengan isi cadangan. Lanjutkan?"))return;S.cfg=fixCfg({...D,...d.cfg});S.tx=d.tx;S.kg=d.kg||{};if(d.rk&&window.rkLoad)window.rkLoad(d.rk);save();render();cfrender();kopv();$("#log").textContent=`Cadangan dibuka: ${S.tx.length} transaksi.`}catch(err){$("#log").textContent="Gagal membuka cadangan: "+(err.message||err)}};
 $("#q").oninput=render;$("#fm").onchange=render;
 $("#all").onclick=()=>{vis().forEach(t=>t.sel=true);save();render()};$("#none").onclick=()=>{vis().forEach(t=>t.sel=false);save();render()};
 $("#ntall").onclick=()=>{vis().forEach(t=>{if(t.jenis==="barang"||t.jenis==="jasa")t.nt=true});save();render()};$("#ntnone").onclick=()=>{vis().forEach(t=>t.nt=false);save();render()};
