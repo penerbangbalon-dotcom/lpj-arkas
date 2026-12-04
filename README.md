@@ -25,6 +25,6 @@ Format dokumen dapat berbeda antar daerah. Periksa hasil cetak sebelum dipakai s
 
 ## Versi Supabase
 - Jalankan `supabase-schema.sql` di proyek Supabase, lalu isi `LPJ_SUPA.url` dan `LPJ_SUPA.key` (anon/publishable key) di bagian skrip terakhir `index.html`.
-- Masuk dengan email: data BKU, sekolah, dan kertas kerja tersimpan per akun (RLS aktif). Tanpa konfigurasi, aplikasi tetap jalan lokal.
+- Masuk dengan NPSN dan kata sandi (lihat PANDUAN-LOGIN.md): data BKU, sekolah, dan kertas kerja tersimpan per akun (RLS aktif). Tanpa konfigurasi, aplikasi tetap jalan lokal.
 - Banyak sekolah: BKU dan Kertas Kerja memilih sekolah masing-masing.
 - Kertas Kerja: kontrol juknis berkelompok (batas anggaran, honor, belanja modal, larangan, kelengkapan komponen), 8 standar, belanja modal (5.2.xx), paket cepat (O2SN, FLS2N, majalah, buku administrasi kelas), dan pencarian kode kegiatan.

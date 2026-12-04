@@ -608,7 +608,7 @@ draw();
 /* ===== Konfigurasi Supabase: isi dua nilai ini (Project Settings > API) ===== */
 const LPJ_SUPA={url:"https://hmwxolzhyompiyvkcgdr.supabase.co",key:"sb_publishable_aG37gV39CFwKdwPAQJL3Vw_bEaKdO5b"};
 const cloud=(window.supabase&&LPJ_SUPA.url&&LPJ_SUPA.key)?supabase.createClient(LPJ_SUPA.url,LPJ_SUPA.key):null;let user=null;
-document.body.insertAdjacentHTML("beforeend",`<style>#sy{position:fixed;right:12px;bottom:12px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center}@media(max-width:860px){#sy{bottom:76px}}#au{position:fixed;inset:0;z-index:50;background:rgba(10,30,32,.72);display:none;place-items:center}#au.on{display:grid}#au .bx{background:var(--card);padding:22px;border-radius:14px;width:min(360px,92vw);display:flex;flex-direction:column;gap:10px}</style><div id="sy" class="ui"><span id="sys"></span><button class="b" id="out2" style="display:none;padding:2px 10px">Keluar</button></div><div id="au" class="ui"><div class="bx"><h2>Masuk ke LPJ ARKAS</h2><p class="note">Data BKU, sekolah, dan kertas kerja disimpan di akun Supabase Anda dan bisa dibuka dari perangkat mana pun.</p><input id="aem" type="email" placeholder="Email" autocomplete="email"><input id="apw" type="password" placeholder="Kata sandi (min. 6 karakter)" autocomplete="current-password"><div class="row"><button class="b p" id="ain">Masuk</button><button class="b" id="aup">Daftar</button></div><div class="note" id="amsg"></div><button class="b" id="aloc">Lanjut tanpa akun (lokal saja)</button></div></div>`);
+document.body.insertAdjacentHTML("beforeend",`<style>#sy{position:fixed;right:12px;bottom:12px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center}@media(max-width:860px){#sy{bottom:76px}}#au{position:fixed;inset:0;z-index:50;background:rgba(10,30,32,.72);display:none;place-items:center}#au.on{display:grid}#au label{display:flex;flex-direction:column;gap:4px}#au input:not([type=checkbox]){width:100%;box-sizing:border-box}#au .bx{box-sizing:border-box;max-height:94vh;overflow:auto;background:var(--card);padding:22px;border-radius:14px;width:min(360px,92vw);display:flex;flex-direction:column;gap:10px}</style><div id="sy" class="ui"><span id="sys"></span><button class="b" id="in2" style="display:none;padding:2px 10px">Masuk</button><button class="b" id="out2" style="display:none;padding:2px 10px">Keluar</button></div><div id="au" class="ui"><form class="bx" id="afm" novalidate><h2>Masuk ke LPJ ARKAS</h2><p class="note">Gunakan NPSN sekolah dan kata sandi. Tidak perlu email. Pertama kali memakai? Isi keduanya lalu tekan <b>Daftar sekolah baru</b>.</p><label>NPSN sekolah<input id="aid" autocomplete="username" placeholder="8 karakter, mis. 20201234"></label><label>Kata sandi<input id="apw" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter"></label><label style="flex-direction:row;gap:6px;align-items:center"><input id="ashow" type="checkbox" style="width:auto">Tampilkan kata sandi</label><button class="b p" id="ain" type="submit">Masuk</button><button class="b" id="aup" type="button">Daftar sekolah baru</button><div class="note" id="amsg" role="alert"></div><p class="note">Lupa kata sandi? Hubungi admin aplikasi. Akun email lama tetap bisa masuk dengan mengetik emailnya di kolom NPSN.</p><button class="b" id="aloc" type="button">Lanjut tanpa akun (lokal saja)</button></form></div>`);
 const sy=t=>$("#sys").textContent=t;
 /* ---- UI sekolah: BKU dan kertas kerja punya pilihan sekolah sendiri ---- */
 $("#cf").insertAdjacentHTML("beforebegin",`<div class="row"><label>Sekolah untuk BKU/LPJ: <select id="sb"></select></label><button class="b" id="sbn">+ Sekolah baru</button><button class="b d" id="sbd">Hapus sekolah</button></div><p class="note">Setiap sekolah punya BKU dan datanya sendiri. Menu Kertas Kerja memakai pilihan sekolah tersendiri, jadi BKU sekolah A dan kertas kerja sekolah lain bisa dikerjakan bergantian.</p>`);
@@ -631,19 +631,45 @@ async function push(){if(!cloud||!user||!dirty.size)return;const ids=[...dirty],
 try{for(const id of ids){const s=W.schools[id];if(!s)continue;let r=await cloud.from("lpj_schools").upsert({id,user_id:u,cfg:s.cfg,updated_at:t});if(r.error)throw r.error;
 r=await cloud.from("lpj_bku").upsert({school_id:id,user_id:u,tx:W.bku[id].tx,kg:W.bku[id].kg,updated_at:t});if(r.error)throw r.error;
 if(W.rk[id]){r=await cloud.from("lpj_rkas").upsert({school_id:id,user_id:u,data:W.rk[id],updated_at:t});if(r.error)throw r.error}}
-sy("Tersimpan di Supabase · "+user.email)}catch(e){ids.forEach(i=>dirty.add(i));sy("Gagal menyimpan: "+(e.message||e))}}
+sy("Tersimpan di Supabase · "+akun())}catch(e){ids.forEach(i=>dirty.add(i));sy("Gagal menyimpan: "+(e.message||e))}}
 async function pull(){const q=t=>cloud.from(t).select("*"),[a,b,c]=await Promise.all([q("lpj_schools"),q("lpj_bku"),q("lpj_rkas")]),er=a.error||b.error||c.error;if(er)throw er;
 if(a.data.length){const o=W;W={schools:{},bku:{},rk:{},act:o.act};a.data.forEach(r=>{W.schools[r.id]={id:r.id,cfg:{...D,...r.cfg}};W.bku[r.id]={tx:[],kg:{}};W.rk[r.id]=null});
 b.data.forEach(r=>{if(W.bku[r.school_id])W.bku[r.school_id]={tx:r.tx||[],kg:r.kg||{}}});c.data.forEach(r=>{if(W.rk[r.school_id]!==undefined)W.rk[r.school_id]=r.data});
 Object.keys(o.schools).forEach(i=>{if(!W.schools[i]&&(o.bku[i].tx.length||o.schools[i].cfg.sekolah)){W.schools[i]=o.schools[i];W.bku[i]=o.bku[i];W.rk[i]=o.rk[i];dirty.add(i)}})}
 else Object.keys(W.schools).forEach(i=>dirty.add(i));
 fixAct();useBku(W.act.bku);useRk(W.act.rk);try{localStorage.setItem(LS2,JSON.stringify(W))}catch(e){}refB();await push()}
-async function start(){sy("Memuat data...");try{await pull();$("#out2").style.display=""}catch(e){sy("Gagal memuat: "+(e.message||e))}}
-async function auth(up){const em=$("#aem").value.trim(),pw=$("#apw").value;$("#amsg").textContent="Memproses...";const r=up?await cloud.auth.signUp({email:em,password:pw}):await cloud.auth.signInWithPassword({email:em,password:pw});
-if(r.error){$("#amsg").textContent=r.error.message;return}if(!r.data.session){$("#amsg").textContent="Pendaftaran berhasil. Cek email untuk konfirmasi, lalu masuk.";return}user=r.data.user;$("#au").classList.remove("on");start()}
-$("#ain").onclick=()=>auth(0);$("#aup").onclick=()=>auth(1);
-$("#aloc").onclick=()=>{$("#au").classList.remove("on");sy("Mode lokal (belum masuk)")};
+async function start(){sy("Memuat data...");try{await pull();sy("Tersimpan di Supabase · "+akun());$("#out2").style.display=""}catch(e){sy("Gagal memuat: "+(e.message||e));$("#out2").style.display=""}}
+/* ---- masuk dengan NPSN: Supabase butuh format email, jadi NPSN diubah menjadi alamat internal (tidak pernah dikirimi email) ---- */
+const NPSN_DOMAIN="lpjarkas.sch.id"; /* JANGAN diubah setelah ada sekolah mendaftar */
+const toEmail=v=>v.includes("@")?v.toLowerCase():/^[a-z0-9]{8}$/i.test(v)?"npsn-"+v.toLowerCase()+"@"+NPSN_DOMAIN:null;
+const akun=()=>{const m=(user.email||"").match(/^npsn-([a-z0-9]{8})@/);return m&&user.email.endsWith("@"+NPSN_DOMAIN)?"NPSN "+m[1].toUpperCase():user.email};
+function pesan(e){const t=((e&&e.code)||"")+" "+((e&&e.message)||e);
+if(/invalid.login|invalid_credentials/i.test(t))return"NPSN atau kata sandi salah. Belum punya akun? Tekan Daftar sekolah baru.";
+if(/already.registered|user_already_exists/i.test(t))return"NPSN ini sudah terdaftar. Tekan Masuk, atau hubungi admin jika lupa kata sandi.";
+if(/not.confirmed|not.authorized|sending.*email|email_send/i.test(t))return"Pengaturan server belum selesai: admin harus mematikan Confirm email di Supabase.";
+if(/signup.*(disabled|not allowed)|signups not allowed|provider_disabled/i.test(t))return"Pendaftaran dimatikan di server. Admin harus mengaktifkannya di Supabase.";
+if(/rate.limit/i.test(t))return"Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.";
+if(/password/i.test(t))return"Kata sandi ditolak server: "+e.message;
+if(/fetch|network/i.test(t))return"Tidak bisa terhubung ke server. Periksa internet, atau proyek Supabase sedang dijeda.";
+return"Gagal: "+((e&&e.message)||e)}
+let sibuk=false;
+async function auth(daftar){if(sibuk)return;const msg=t=>$("#amsg").textContent=t,v=$("#aid").value.trim(),pw=$("#apw").value,em=toEmail(v);
+if(!em)return msg("NPSN harus 8 karakter (angka/huruf), tanpa spasi.");
+if(daftar&&v.includes("@"))return msg("Untuk mendaftar, isi NPSN sekolah, bukan email.");
+if(pw.length<6)return msg("Kata sandi minimal 6 karakter.");
+if(daftar&&!confirm("Daftarkan akun untuk NPSN "+v+"?\nPastikan NPSN benar dan catat kata sandinya."))return;
+sibuk=true;$("#ain").disabled=$("#aup").disabled=true;msg("Memproses...");
+try{const r=daftar?await cloud.auth.signUp({email:em,password:pw}):await cloud.auth.signInWithPassword({email:em,password:pw});
+if(r.error)return msg(pesan(r.error));
+if(!r.data.session)return msg("Akun belum aktif. Admin harus mematikan Confirm email di Supabase (jika NPSN sudah pernah didaftarkan, hapus dulu akun lamanya).");
+user=r.data.user;msg("");$("#apw").value="";$("#au").classList.remove("on");$("#in2").style.display="none";
+if(daftar&&!S.cfg.npsn){S.cfg.npsn=v;save();refB()}
+await start()}catch(e){msg(pesan(e))}finally{sibuk=false;$("#ain").disabled=$("#aup").disabled=false}}
+$("#afm").onsubmit=e=>{e.preventDefault();auth(0)};$("#aup").onclick=()=>auth(1);
+$("#ashow").onchange=e=>$("#apw").type=e.target.checked?"text":"password";
+$("#in2").onclick=()=>$("#au").classList.add("on");
+$("#aloc").onclick=()=>{$("#au").classList.remove("on");sy("Mode lokal (belum masuk)");$("#in2").style.display=""};
 $("#out2").onclick=async()=>{await push();if(dirty.size&&!confirm("Ada perubahan yang belum tersimpan ke server. Tetap keluar?"))return;await cloud.auth.signOut();localStorage.removeItem(LS2);localStorage.removeItem(LS);location.reload()};
-addEventListener("load",async()=>{schoolUI();if(!cloud){sy("Mode lokal (Supabase belum dikonfigurasi)");return}const{data}=await cloud.auth.getSession();if(data.session){user=data.session.user;start()}else{$("#au").classList.add("on");sy("Belum masuk")}});
+addEventListener("load",async()=>{schoolUI();if(!cloud){sy("Mode lokal (Supabase belum dikonfigurasi)");return}const{data}=await cloud.auth.getSession();if(data.session){user=data.session.user;start()}else{$("#au").classList.add("on");$("#in2").style.display="";sy("Belum masuk")}});
 </script>
 </body></html>
