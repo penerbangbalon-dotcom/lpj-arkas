@@ -961,10 +961,11 @@ let rows=[],admin=false,pilih=0;
 const npsn=()=>((user&&user.email||"").match(/^npsn-(\w{8})@/)||[])[1];
 const nama=n=>(SK.find(s=>s[0]===n)||[n,n])[1];
 function kelompok(r){const u=r.u,rek=r.rek,g=/(Terima|Setor) (PPh|PPN|SSPD|PB)/.test(u)&&!/BOSP/.test(u)?(/Terima/.test(u)?"Pajak Pungut":"Pajak Setor"):/Tarik Tunai/.test(u)?"Tarik Tunai":/Pergeseran/.test(u)?"Pergeseran":/Saldo/.test(u)?"Saldo Awal":/Terima Dana/.test(u)?"Dana BOSP":/Bunga/.test(u)?"Bunga Bank":/^5\.2/.test(rek)?"Belanja Modal":/^5\.1/.test(rek)?"Belanja Barang Jasa":"Lainnya";return{tgl:r.d,rek,bk:r.bk,u,m:r.pen,k:r.peng,s:r.saldo,g}}
-const isTunai=t=>/^BPU/.test(t.bk)||/^Pajak/.test(t.g)||/Saldo Tunai/.test(t.u);
+const isTunai=t=>/^BNU/.test(t.bk)?false:/^BPU/.test(t.bk)||/^Pajak/.test(t.g)||/Saldo Tunai/.test(t.u);
 function rekap(T){const J=(g,k)=>T.filter(t=>t.g===g).reduce((a,t)=>a+Number(t[k]),0);let bank=0,kas=0,saldo=0,loncat=0;
 T.forEach(t=>{saldo+=t.m-t.k;if(saldo!==t.s){loncat++;saldo=t.s}if(t.g==="Pergeseran")return;if(t.g==="Tarik Tunai"){bank-=t.k;kas+=t.k}else if(isTunai(t))kas+=t.m-t.k;else bank+=t.m-t.k});
-return{awal:J("Saldo Awal","m"),dana:J("Dana BOSP","m"),bunga:J("Bunga Bank","m")-J("Bunga Bank","k"),barjas:J("Belanja Barang Jasa","k"),modal:J("Belanja Modal","k"),pungut:J("Pajak Pungut","m"),setor:J("Pajak Setor","k"),lain:T.filter(t=>t.g==="Lainnya").length,akhir:T.length?T[T.length-1].s:0,bank,kas,loncat}}
+const B=p=>T.filter(t=>t.bk.startsWith(p)&&/^Belanja/.test(t.g)).reduce((a,t)=>a+Number(t.k),0);
+return{bnu:B("BNU"),bpu:B("BPU"),awal:J("Saldo Awal","m"),dana:J("Dana BOSP","m"),bunga:J("Bunga Bank","m")-J("Bunga Bank","k"),barjas:J("Belanja Barang Jasa","k"),modal:J("Belanja Modal","k"),pungut:J("Pajak Pungut","m"),setor:J("Pajak Setor","k"),lain:T.filter(t=>t.g==="Lainnya").length,akhir:T.length?T[T.length-1].s:0,bank,kas,loncat}}
 async function bacaBKU(lib,data){
  const pdf=await lib.getDocument({data}).promise;let T=[],head='';
  for(let p=1;p<=pdf.numPages;p++){
@@ -992,34 +993,49 @@ if(r.loncat)a.push(r.loncat+" baris saldo BKU tidak berurutan");if(r.lain)a.push
 if(r.pungut!==r.setor)a.push("Pajak dipungut − disetor: Rp"+f(r.pungut-r.setor));
 if(r.bank+r.kas!==r.akhir)a.push("Bank + tunai tidak sama dengan saldo BKU");
 if(x.rk!=null&&+x.rk!==r.bank)a.push("Selisih bank (rekening koran − buku): Rp"+f(x.rk-r.bank));
-if(x.fisik!=null&&+x.fisik!==r.kas)a.push("Selisih kas tunai (hasil hitung − buku): Rp"+f(x.fisik-r.kas));const J=j=>(x.berkas||[]).some(b=>b.j===j);if(x.periode&&!J("koran"))a.push("Rekening koran belum diunggah");if(x.periode&&rekap(x.tx).modal>0&&!J("modal"))a.push("Invoice belanja modal belum diunggah");const inv=(x.berkas||[]).filter(b=>b.j==="modal"),tot=inv.reduce((n,b)=>n+Number(b.t||0),0),md=x.periode?rekap(x.tx).modal:0;if(inv.length&&inv.every(b=>b.t)&&tot!==md)a.push("Total invoice Rp"+f(tot)+" tidak sama dengan belanja modal di BKU Rp"+f(md));return a}
+if(x.fisik!=null&&+x.fisik!==r.kas)a.push("Selisih kas tunai (hasil hitung − buku): Rp"+f(x.fisik-r.kas));const inv=(x.berkas||[]).filter(b=>b.j==="modal"),tot=inv.reduce((n,b)=>n+Number(b.t||0),0),md=x.periode?rekap(x.tx).modal:0;if(inv.length&&inv.every(b=>b.t)&&tot!==md)a.push("Total invoice Rp"+f(tot)+" tidak sama dengan belanja modal di BKU Rp"+f(md));return a}
 const daftar=(x,i,hapus)=>(x.berkas||[]).map((b,k)=>`<br><button class="b" data-b="${i}:${k}">${b.j==="koran"?"Rekening koran":"Invoice"}: ${esc(b.n)}</button>${hapus?` <button class="b d" data-h="${k}">Hapus</button>`:""}`).join("");
-const status=x=>selisih(x).length?"PERLU DICEK":x.rk!=null&&x.fisik!=null?"Sesuai":"Saldo riil belum diisi";
-const ringkas=x=>{const r=rekap(x.tx);return[["Saldo awal",r.awal],["Penerimaan dana BOSP",r.dana],["Bunga bank bersih",r.bunga],["Belanja barang dan jasa",r.barjas],["Belanja modal",r.modal],["Pajak dipungut",r.pungut],["Pajak disetor",r.setor],["Saldo akhir BKU",r.akhir],["Saldo bank menurut buku",r.bank],["Saldo tunai menurut buku",r.kas]]};
+const status=x=>selisih(x).length?"PERLU DICEK":x.rk!=null&&x.fisik!=null?"Sesuai":"Sesuai BKU";
+const ringkas=x=>{const r=rekap(x.tx);return[["Saldo awal",r.awal],["Penerimaan dana BOSP",r.dana],["Bunga bank bersih",r.bunga],["Belanja barang dan jasa",r.barjas],["Belanja modal",r.modal],["Belanja non tunai (BNU)",r.bnu],["Belanja tunai (BPU)",r.bpu],["Pajak dipungut",r.pungut],["Pajak disetor",r.setor],["Saldo akhir BKU",r.akhir],["Saldo bank menurut buku",r.bank],["Saldo tunai menurut buku",r.kas]]};
+const bagian=T=>[["A. Transaksi non tunai (BNU)",T.filter(t=>t.bk.startsWith("BNU"))],["B. Transaksi tunai (BPU)",T.filter(t=>t.bk.startsWith("BPU"))],["C. Belanja modal (rincian dari A dan B)",T.filter(t=>t.g==="Belanja Modal")],["D. Penerimaan, pajak, dan mutasi lain",T.filter(t=>!/^(BNU|BPU)/.test(t.bk))]];
+const jml=(L,k)=>L.reduce((a,t)=>a+Number(t[k]),0);
+const tabel=([judul,L])=>`<h3>${judul}</h3>`+(L.length?`<div style="overflow-x:auto"><table style="width:100%;font-size:13px"><tr><th>Tanggal<th>No. bukti<th>Uraian<th>Penerimaan<th>Pengeluaran</tr>${L.map(t=>`<tr><td style="white-space:nowrap">${esc(t.tgl)}<td>${esc(t.bk)}<td>${esc(t.u)}<td align="right">${f(t.m)}<td align="right">${f(t.k)}</tr>`).join("")}<tr><td colspan="3"><b>Jumlah</b><td align="right"><b>${f(jml(L,"m"))}</b><td align="right"><b>${f(jml(L,"k"))}</b></tr></table></div>`:"<p>Tidak ada transaksi.</p>");
 async function muat(){if(!cloud||!user){sec.innerHTML='<h2>Rekon BOSP</h2><p class="note">Masuk dengan NPSN dulu untuk memakai rekon.</p>';return}
 const a=await cloud.from("lpj_admin").select("user_id");admin=!!(a.data&&a.data.length);
 const q=await cloud.from("lpj_rekon").select("*").order("urut");if(q.error){sec.innerHTML='<p class="note">Gagal memuat: '+esc(q.error.message)+'. Sudah menjalankan rekon-schema.sql?</p>';return}rows=q.data;gambar()}
+function pilihBulan(n){const L=rows.map((x,i)=>[x,i]).filter(a=>a[0].npsn===n);if(!L.length)return"Belum unggah";
+return`<select data-bln="${n}" aria-label="Pilih bulan">${L.map(([x,i],k)=>`<option value="${i}" ${k===L.length-1?"selected":""}>${esc(x.periode)}: ${status(x)}</option>`).join("")}</select> <button class="b" data-v="${n}">Tampilkan</button> <button class="b" data-u="${n}">Excel</button>`}
+function lihat(x){const w=window.open("","_blank");if(!w){alert("Tab baru diblokir peramban. Izinkan pop-up untuk situs ini.");return}
+const s=selisih(x),judul=esc(nama(x.npsn)+" - "+x.periode),semua=["E. Buku Kas Umum lengkap",x.tx];
+w.document.write(`<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${judul}</title><style>body{font:14px Arial;margin:16px;color:#000;background:#fff}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px}h3{margin:18px 0 6px}@media print{button{display:none}}</style>
+<button onclick="print()">Cetak / simpan PDF</button><h2>Rekonsiliasi Dana BOSP</h2><p><b>${esc(nama(x.npsn))}</b> · NPSN ${esc(x.npsn)} · ${esc(x.periode)}</p><p><b>${status(x)}</b><br>${s.map(esc).join("<br>")}</p>
+<table>${ringkas(x).map(a=>`<tr><td>${a[0]}<td align="right">${f(a[1])}</tr>`).join("")}</table>${[...bagian(x.tx),semua].map(tabel).join("")}<p>${daftar(x,0).replace(/<button[^>]*>/g,"").replace(/<\/button>/g,"")}</p>`);w.document.close()}
+const kartu=L=>`<div class="rk-grid">${L.map(a=>`<div class="rk-card"><small>${a[0]}</small><b>${f(a[1])}</b></div>`).join("")}</div>`;
 function gambar(){let h="<h2>Rekon BOSP</h2>";
 if(admin){const bad=rows.filter(x=>selisih(x).length);
-h+=(bad.length?`<p style="color:var(--warn)"><b>Perlu dicek: ${bad.length} laporan.</b></p>`:"")+`<p>${new Set(rows.map(x=>x.npsn)).size} dari ${SK.length} sekolah sudah mengirim.</p><button class="b p" id="rka">Unduh rekap kecamatan</button><table style="width:100%"><tr><th>Sekolah<th>Periode & status<th>Sandi</tr>`+
-SK.map(s=>`<tr><td>${esc(s[1])}<br><small>${s[0]}</small><td>${rows.map((x,i)=>x.npsn===s[0]?`${esc(x.periode)}: <b>${status(x)}</b> <button class="b" data-x="${i}">Excel</button>${daftar(x,i)}<br><small>${selisih(x).join("; ")}</small><br>`:"").join("")||"Belum unggah"}<td><button class="b d" data-r="${s[0]}">Reset</button></tr>`).join("")+"</table>"}
+h+=kartu([["Sekolah sudah mengirim",new Set(rows.map(x=>x.npsn)).size],["Belum mengirim",SK.filter(k=>!rows.some(x=>x.npsn===k[0])).length],["Laporan perlu dicek",bad.length]])+`<button class="b p" id="rka">Unduh rekap kecamatan</button><div style="overflow-x:auto;margin-top:12px"><table style="width:100%"><tr><th>Sekolah<th>Periode & status<th>Sandi</tr>`+
+SK.map(s=>`<tr><td>${esc(s[1])}<br><small>${s[0]}</small><td>${pilihBulan(s[0])}${rows.map((x,i)=>x.npsn===s[0]&&(x.berkas||[]).length?`<br><small>Lampiran ${esc(x.periode)}:</small>${daftar(x,i)}`:"").join("")}<td><button class="b d" data-r="${s[0]}">Reset</button></tr>`).join("")+"</table></div>"}
 else if(!npsn())h+='<p class="note">Akun ini bukan akun sekolah (NPSN) dan belum terdaftar sebagai admin.</p>';
 else{h+=`<p><b>${esc(nama(npsn()))}</b> · NPSN ${npsn()} <button class="b" id="rpw">Ganti sandi</button></p><p>Unggah BKU PDF: <input type="file" id="rfi" accept=".pdf" multiple></p>`;
 if(rows.length){pilih=Math.min(pilih,rows.length-1);const x=rows[pilih],s=selisih(x);
-h+=`<select id="rper">${rows.map((y,i)=>`<option value="${i}" ${i===pilih?"selected":""}>${esc(y.periode)}</option>`).join("")}</select><p style="color:${s.length?"var(--warn)":"inherit"}"><b>${status(x)}</b><br>${s.join("<br>")}</p><table style="width:100%">${ringkas(x).map(a=>`<tr><td>${a[0]}<td style="text-align:right">${f(a[1])}</tr>`).join("")}</table><p>Saldo rekening koran <input type="number" id="rrk" value="${x.rk??""}"> Kas tunai hasil hitung <input type="number" id="rfk" value="${x.fisik??""}"> <button class="b p" id="rok">Simpan & cocokkan</button></p><p>Rekening koran (PDF/foto): <input type="file" data-j="koran" accept=".pdf,image/*"></p><p>Invoice belanja modal (PDF/foto): <input type="file" data-j="modal" accept=".pdf,image/*" multiple></p><div>${daftar(x,pilih,1)}</div><p><button class="b" data-x="${pilih}">Unduh rekon Excel</button></p>`}}
+h+=`<select id="rper">${rows.map((y,i)=>`<option value="${i}" ${i===pilih?"selected":""}>${esc(y.periode)}</option>`).join("")}</select><p><span class="rk-badge ${s.length?"w":""}">${status(x)}</span><br>${s.join("<br>")}</p>${kartu(ringkas(x))}${bagian(x.tx).map(tabel).join("")}<p><button class="b" data-x="${pilih}">Unduh rekon Excel</button></p><details><summary>Opsional: cocokkan saldo bank dan lampirkan bukti</summary><p>Saldo rekening koran <input type="number" id="rrk" value="${x.rk??""}"> Kas tunai hasil hitung <input type="number" id="rfk" value="${x.fisik??""}"> <button class="b p" id="rok">Simpan & cocokkan</button></p><p>Rekening koran (PDF/foto): <input type="file" data-j="koran" accept=".pdf,image/*"></p><p>Invoice belanja modal (PDF/foto): <input type="file" data-j="modal" accept=".pdf,image/*" multiple></p><div>${daftar(x,pilih,1)}</div></details>`}}
 sec.innerHTML=h}
 async function unggah(files){for(const file of files){try{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 const h=await bacaBKU(pdfjsLib,new Uint8Array(await file.arrayBuffer())),tx=h.T,id=h.npsn,per=h.periode.match(/^([A-Z]+) (\d{4})$/)||[];
 if(id!==npsn())throw new Error("NPSN di BKU ("+(id||"tidak terbaca")+") bukan NPSN sekolah ini");if(!tx.length||!per[1])throw new Error("BKU tidak terbaca");
 const bln=["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"].indexOf(per[1])+1;
 const r=await cloud.from("lpj_rekon").upsert({npsn:id,periode:per[1]+" "+per[2],urut:+per[2]*100+bln,tx,rk:null,fisik:null});if(r.error)throw r.error}catch(e){alert(file.name+": "+(e.message||e))}}muat()}
-function excel(list,nm){const wb=XLSX.utils.book_new(),add=(n,a)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n);
-if(!list){add("Rekap",[["NPSN","Sekolah","Periode",...ringkas({tx:[]}).map(a=>a[0]),"Status","Keterangan"],...SK.flatMap(s=>{const L=rows.filter(x=>x.npsn===s[0]);return L.length?L.map(x=>[s[0],s[1],x.periode,...ringkas(x).map(a=>a[1]),status(x),selisih(x).join("; ")]):[[s[0],s[1],"-",...Array(10).fill(""),"Belum unggah"]]})])}
+function excel(list,nm){const wb=XLSX.utils.book_new(),add=(n,a,w)=>{const ws=XLSX.utils.aoa_to_sheet(a);for(const k in ws)if(k[0]!=="!"&&ws[k].t==="n")ws[k].z="#,##0";ws["!cols"]=(w||(a[0]&&a[0][0]==="Tanggal"?[12,18,10,60,15,15,15]:[34,18,18])).map(wch=>({wch}));XLSX.utils.book_append_sheet(wb,ws,n)};
+if(!list){add("Rekap",[["NPSN","Sekolah","Periode",...ringkas({tx:[]}).map(a=>a[0]),"Status","Keterangan"],...SK.flatMap(s=>{const L=rows.filter(x=>x.npsn===s[0]);return L.length?L.map(x=>[s[0],s[1],x.periode,...ringkas(x).map(a=>a[1]),status(x),selisih(x).join("; ")]):[[s[0],s[1],"-",...Array(ringkas({tx:[]}).length).fill(""),"Belum unggah"]]})])}
 else{const x=list,T=x.tx,H=["Tanggal","Kode Rekening","No Bukti","Uraian","Penerimaan","Pengeluaran","Saldo"];
-add("Ringkasan",[[nama(x.npsn),x.npsn],["Periode",x.periode],...ringkas(x),["Saldo rekening koran",x.rk],["Kas tunai hasil hitung",x.fisik],["Status",status(x)],...selisih(x).map(s=>["Selisih",s])]);
+const baris=t=>[t.tgl,t.rek,t.bk,t.u,t.m,t.k];
+add("Rekon",[["REKONSILIASI DANA BOSP"],["Sekolah",nama(x.npsn)],["NPSN",x.npsn],["Periode",x.periode],[],["RINGKASAN"],...ringkas(x),...(x.rk!=null?[["Saldo rekening koran",+x.rk]]:[]),...(x.fisik!=null?[["Kas tunai hasil hitung",+x.fisik]]:[]),["Status",status(x)],...selisih(x).map(s=>["Catatan",s]),
+...bagian(T).flatMap(([j,L])=>[[],[j.toUpperCase()],H.slice(0,6),...L.map(baris),["","","","Jumlah",jml(L,"m"),jml(L,"k")]]),
+[],["Mengetahui,"],["Kepala Sekolah","","","Bendahara"],[],[],[],["(..............................)","","","(..............................)"]],[26,18,12,60,15,15]);
+for(const[n,i]of[["Non Tunai BNU",0],["Tunai BPU",1],["Belanja Modal",2]]){const L=bagian(T)[i][1];add(n,[H.slice(0,6),...L.map(baris),["","","","Jumlah",jml(L,"m"),jml(L,"k")]])}
 const buku=(n,flt,kas)=>{let s=0;add(n,[H,...T.filter(flt).map(t=>{let a=t.m,b=t.k;if(kas&&t.g==="Tarik Tunai"){a=t.k;b=0}s+=a-b;return[t.tgl,t.rek,t.bk,t.u,a,b,s]})])};
 add("BKU",[H,...T.map(t=>[t.tgl,t.rek,t.bk,t.u,t.m,t.k,t.s])]);buku("BP Pajak",t=>/^Pajak/.test(t.g));buku("BP Tunai",t=>t.g!=="Pergeseran"&&(t.g==="Tarik Tunai"||isTunai(t)),1);buku("BP Bank",t=>t.g!=="Pergeseran"&&!isTunai(t));
-for(const g of["Belanja Modal","Belanja Barang Jasa"])add(g,[H,...T.filter(t=>t.g===g).map(t=>[t.tgl,t.rek,t.bk,t.u,t.m,t.k,t.s])])}
+for(const g of["Belanja Barang Jasa"])add(g,[H,...T.filter(t=>t.g===g).map(t=>[t.tgl,t.rek,t.bk,t.u,t.m,t.k,t.s])])}
 XLSX.writeFile(wb,"Rekon_"+nm.replace(/\s/g,"_")+".xlsx")}
 const simpan=(x,berkas)=>cloud.from("lpj_rekon").update({berkas}).eq("npsn",x.npsn).eq("periode",x.periode);
 function mutasi(teks){const B="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),R=[];
@@ -1040,10 +1056,32 @@ sec.onchange=e=>{if(e.target.dataset.j)bukti([...e.target.files],e.target.datase
 sec.onclick=async e=>{const t=e.target.closest("button");if(!t)return;
 if(t.dataset.b){const[i,k]=t.dataset.b.split(":"),r=await cloud.storage.from("lpj-bukti").createSignedUrl(rows[i].berkas[k].p,300);if(r.error)alert(r.error.message);else location.assign(r.data.signedUrl)}
 if(t.dataset.h&&confirm("Hapus berkas ini?")){const x=rows[pilih],L=[...x.berkas],[b]=L.splice(+t.dataset.h,1);await cloud.storage.from("lpj-bukti").remove([b.p]);await simpan(x,L);muat()}
+if(t.dataset.v||t.dataset.u){const n=t.dataset.v||t.dataset.u,x=rows[+sec.querySelector(`[data-bln="${n}"]`).value];if(t.dataset.v)lihat(x);else excel(x,x.npsn+" "+x.periode)}
 if(t.dataset.x){const x=rows[+t.dataset.x];excel(x,x.npsn+" "+x.periode)}
 if(t.id==="rka")excel(null,"Kecamatan Telagasari");
 if(t.id==="rok"){const v=i=>Q(i).value===""?null:+Q(i).value,x=rows[pilih],r=await cloud.from("lpj_rekon").update({rk:v("rrk"),fisik:v("rfk")}).eq("npsn",x.npsn).eq("periode",x.periode);if(r.error)alert(r.error.message);muat()}
 if(t.id==="rpw"){const p=prompt("Sandi baru (minimal 6 karakter)");if(!p)return;const r=await cloud.auth.updateUser({password:p});alert(r.error?r.error.message:"Sandi diganti")}
 if(t.dataset.r&&confirm("Reset sandi "+nama(t.dataset.r)+" ke NPSN?")){const r=await cloud.rpc("lpj_reset_sandi",{p_npsn:t.dataset.r});alert(r.error?r.error.message:r.data?"Sandi direset ke NPSN":"Sekolah ini belum pernah masuk")}}})();
 </script>
+<style>
+#t7 .b,#t7 select,#t7 input{border-radius:10px;min-height:40px;box-sizing:border-box}
+#t7 .b{font-weight:600;cursor:pointer;transition:filter .15s}#t7 .b:hover{filter:brightness(.94)}
+#t7 input:not([type=file]):not([type=checkbox]),#t7 select{border:1px solid var(--line);background:var(--card);color:inherit;padding:8px 12px}
+#t7 input[type=file]{max-width:100%;padding:10px;border:1.5px dashed var(--line);border-radius:12px}
+#t7 input[type=file]::file-selector-button{font:inherit;border:0;border-radius:8px;padding:7px 14px;margin-right:10px;background:var(--ac);color:var(--acf);cursor:pointer}
+#t7 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#t7 table{border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#t7 td,#t7 th{border:0;border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;font-variant-numeric:tabular-nums}
+#t7 td[align=right]{text-align:right}#t7 tr:last-child>td{border-bottom:0}
+#t7 th{background:color-mix(in srgb,var(--ac) 9%,transparent);font-size:13px}
+#t7 details{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}#t7 summary{cursor:pointer;font-weight:600}
+#t7 .rk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:12px 0}
+#t7 .rk-card{border:1px solid var(--line);border-radius:14px;padding:12px 14px}#t7 .rk-card small{display:block;opacity:.75}#t7 .rk-card b{font-size:20px;font-variant-numeric:tabular-nums}
+#t7 .rk-badge{display:inline-block;border:1px solid var(--ac);color:var(--ac);border-radius:99px;padding:4px 12px;font-weight:700;font-size:13px}
+#t7 .rk-badge.w{border-color:var(--warn);color:var(--warn)}
+.sb nav button{border-radius:10px;min-height:40px}
+section.tab,section.tab.on{border-radius:16px}section.tab{padding:22px;box-shadow:0 6px 24px rgba(15,23,42,.07)}
+nav button,.b{border-radius:10px}#au .bx{border-radius:18px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#au input:not([type=checkbox]),#au .b{min-height:42px;border-radius:10px}
+</style>
 </body></html>
