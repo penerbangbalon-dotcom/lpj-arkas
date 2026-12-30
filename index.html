@@ -122,6 +122,18 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--ac)}
 #etb.min .g1,#etb.min .ok,#etb.min #etm span{display:none}
 @media(max-width:860px){#etb{inset:auto!important;top:calc(8px + env(safe-area-inset-top,0px))!important;left:8px!important;right:8px!important;transform:none!important;flex-direction:row;gap:2px}#etb #etm{display:none}#etb .g1,#etb.min .g1{display:contents}#etb button,#etb.min .ok{display:flex;flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;padding:4px 2px;font-size:11px;line-height:1.2;min-height:52px;white-space:normal;text-align:center}}
 @media print{#etb,#etb.on{display:none!important}}</style>
+<style id="tema-biru">
+:root,:root[data-theme=light]{--bg:#f7f8fa;--fg:#1f2937;--mut:#5b6472;--card:#fff;--line:#dfe3ea;--ac:#1d4ed8;--acf:#fff;color-scheme:light}
+:root[data-theme=dark]{--bg:#0f1420;--fg:#e5e9f2;--mut:#99a3b8;--card:#171e2e;--line:#2b3550;--ac:#7aa2ff;--acf:#0b1226;color-scheme:dark}
+.sb{background:#1e3a8a;color:#fff}
+.sb nav button{opacity:.9;border-radius:5px}
+.sb nav button.on,:root[data-theme] .sb nav button.on{background:#1d4ed8;color:#fff;font-weight:700;box-shadow:none}
+section.tab{border-radius:12px;box-shadow:0 2px 10px rgba(15,23,42,.08)}
+.sb .note{color:#c7d2fe}
+@media(max-width:860px){.sb .note{display:none}}
+#etb .ok{background:#1d4ed8}#etb button:focus-visible{outline-color:#1d4ed8}
+</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("lpj_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head><body>
 <div class="ui app"><aside class="sb"><div class="brand"><span class="lgo">🧾</span><div><b>LPJ ARKAS</b><small>Pembuat dokumen LPJ</small></div></div><p class="note" style="margin:0 0 10px">Nomor bulat di menu adalah urutan yang disarankan untuk sekolah baru. Dashboard bisa dibuka kapan saja.</p><nav id="nav"><button data-t="0" data-n="Dashboard" data-s="Ringkasan data LPJ sekolah Anda." class="on"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg><span>Dashboard</span></button><button data-t="1" data-n="Impor BKU" data-s="Unggah file BKU dari ARKAS (PDF, Excel, CSV, atau teks)."><i class="stepno">3</i><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v4h16v-4"/></svg><span>Impor BKU</span></button><button data-t="2" data-n="Transaksi" data-s="Periksa dan lengkapi hasil bacaan sebelum dicetak."><i class="stepno">4</i><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Transaksi</span></button><button data-t="3" data-n="Data sekolah" data-s="Identitas sekolah, penandatangan, dan kop surat."><i class="stepno">1</i><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg><span>Data sekolah</span></button><button data-t="4" data-n="Cetak dokumen" data-s="Pilih dokumen, buat pratinjau, lalu cetak."><i class="stepno">5</i><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z"/></svg><span>Cetak dokumen</span></button><button data-t="5" data-n="Kertas Kerja RKAS" data-s="Susun kertas kerja RKAS sesuai Juknis BOSP dan kode referensi ARKAS 4."><i class="stepno">2</i><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg><span>Kertas Kerja</span></button></nav><div class="sbf">Jika Anda masuk, data disimpan ke server. Tanpa masuk, hanya di peramban ini.</div></aside><main class="mn"><header class="tp"><div><h1 id="ttl">Dashboard</h1><p class="sub" id="sst">Ringkasan data LPJ sekolah Anda.</p></div><button class="b" id="thm">Ganti tema</button></header>
 <section class="tab on" id="t0"></section>
