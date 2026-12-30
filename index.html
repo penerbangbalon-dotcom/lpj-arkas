@@ -135,7 +135,7 @@ section.tab{border-radius:12px;box-shadow:0 2px 10px rgba(15,23,42,.08)}
 #etb .ok{background:#1d4ed8}#etb button:focus-visible{outline-color:#1d4ed8}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("lpj_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
-</head><body>
+</head><style>#aup,#aloc{display:none!important}</style><body>
 <div class="ui app"><aside class="sb"><div class="brand"><span class="lgo">🧾</span><div><b>LPJ ARKAS</b><small>Pembuat dokumen LPJ</small></div></div><p class="note" style="margin:0 0 10px">Nomor bulat di menu adalah urutan yang disarankan untuk sekolah baru. Dashboard bisa dibuka kapan saja.</p><nav id="nav"><button data-t="0" data-n="Dashboard" data-s="Ringkasan data LPJ sekolah Anda." class="on"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg><span>Dashboard</span></button><button data-t="1" data-n="Impor BKU" data-s="Unggah file BKU dari ARKAS (PDF, Excel, CSV, atau teks)."><i class="stepno">3</i><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v4h16v-4"/></svg><span>Impor BKU</span></button><button data-t="2" data-n="Transaksi" data-s="Periksa dan lengkapi hasil bacaan sebelum dicetak."><i class="stepno">4</i><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Transaksi</span></button><button data-t="3" data-n="Data sekolah" data-s="Identitas sekolah, penandatangan, dan kop surat."><i class="stepno">1</i><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg><span>Data sekolah</span></button><button data-t="6" data-n="Data guru" data-s="Daftar wali kelas, guru mapel, dan tenaga kependidikan."><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M16 3.5a4 4 0 0 1 0 7M22 21v-1a5 5 0 0 0-4-4.9"/></svg><span>Data guru</span></button><button data-t="4" data-n="Cetak dokumen" data-s="Pilih dokumen, buat pratinjau, lalu cetak."><i class="stepno">5</i><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z"/></svg><span>Cetak dokumen</span></button><button data-t="5" data-n="Kertas Kerja RKAS" data-s="Susun kertas kerja RKAS sesuai Juknis BOSP dan kode referensi ARKAS 4."><i class="stepno">2</i><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg><span>Kertas Kerja</span></button></nav><div class="sbf">Jika Anda masuk, data disimpan ke server. Tanpa masuk, hanya di peramban ini.</div></aside><main class="mn"><header class="tp"><div><h1 id="ttl">Dashboard</h1><p class="sub" id="sst">Ringkasan data LPJ sekolah Anda.</p></div><button class="b" id="thm">Ganti tema</button></header>
 <section class="tab on" id="t0"></section>
 
@@ -882,7 +882,7 @@ draw();
 /* ===== Konfigurasi Supabase: isi dua nilai ini (Project Settings > API) ===== */
 const LPJ_SUPA={url:"https://hmwxolzhyompiyvkcgdr.supabase.co",key:"sb_publishable_aG37gV39CFwKdwPAQJL3Vw_bEaKdO5b"};
 const cloud=(window.supabase&&LPJ_SUPA.url&&LPJ_SUPA.key)?supabase.createClient(LPJ_SUPA.url,LPJ_SUPA.key):null;let user=null;
-document.body.insertAdjacentHTML("beforeend",`<style>#sy{position:fixed;right:12px;bottom:12px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center}@media(max-width:860px){#sy{bottom:76px}}#au{position:fixed;inset:0;z-index:50;background:rgba(10,30,32,.72);display:none;place-items:center}#au.on{display:grid}#au label{display:flex;flex-direction:column;gap:4px}#au input:not([type=checkbox]){width:100%;box-sizing:border-box}#au .bx{box-sizing:border-box;max-height:94vh;overflow:auto;background:var(--card);padding:22px;border-radius:14px;width:min(360px,92vw);display:flex;flex-direction:column;gap:10px}</style><div id="sy" class="ui"><span id="sys"></span><button class="b" id="in2" style="display:none;padding:2px 10px">Masuk</button><button class="b" id="out2" style="display:none;padding:2px 10px">Keluar</button></div><div id="au" class="ui"><form class="bx" id="afm" novalidate><h2>Masuk ke LPJ ARKAS</h2><p class="note">Gunakan NPSN sekolah dan kata sandi. Tidak perlu email. Pertama kali memakai? Isi keduanya lalu tekan <b>Daftar sekolah baru</b>.</p><label>NPSN sekolah<input id="aid" autocomplete="username" placeholder="8 karakter, mis. 20201234"></label><label>Kata sandi<input id="apw" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter"></label><label style="flex-direction:row;gap:6px;align-items:center"><input id="ashow" type="checkbox" style="width:auto">Tampilkan kata sandi</label><button class="b p" id="ain" type="submit">Masuk</button><button class="b" id="aup" type="button">Daftar sekolah baru</button><div class="note" id="amsg" role="alert"></div><p class="note">Lupa kata sandi? Hubungi admin aplikasi. Akun email lama tetap bisa masuk dengan mengetik emailnya di kolom NPSN.</p><button class="b" id="aloc" type="button">Lanjut tanpa akun (lokal saja)</button></form></div>`);
+document.body.insertAdjacentHTML("beforeend",`<style>#sy{position:fixed;right:12px;bottom:12px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center}@media(max-width:860px){#sy{bottom:76px}}#au{position:fixed;inset:0;z-index:50;background:rgba(10,30,32,.72);display:none;place-items:center}#au.on{display:grid}#au label{display:flex;flex-direction:column;gap:4px}#au input:not([type=checkbox]){width:100%;box-sizing:border-box}#au .bx{box-sizing:border-box;max-height:94vh;overflow:auto;background:var(--card);padding:22px;border-radius:14px;width:min(360px,92vw);display:flex;flex-direction:column;gap:10px}</style><div id="sy" class="ui"><span id="sys"></span><button class="b" id="in2" style="display:none;padding:2px 10px">Masuk</button><button class="b" id="out2" style="display:none;padding:2px 10px">Keluar</button></div><div id="au" class="ui"><form class="bx" id="afm" novalidate><h2>Masuk Admin LPJ ARKAS</h2><p class="note">Masukkan email admin dan kata sandi. Pertama kali memakai? Isi keduanya lalu tekan <b>Daftar sekolah baru</b>.</p><label>NPSN sekolah<input id="aid" autocomplete="username" placeholder="8 karakter, mis. 20201234"></label><label>Kata sandi<input id="apw" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter"></label><label style="flex-direction:row;gap:6px;align-items:center"><input id="ashow" type="checkbox" style="width:auto">Tampilkan kata sandi</label><button class="b p" id="ain" type="submit">Masuk</button><button class="b" id="aup" type="button">Daftar sekolah baru</button><div class="note" id="amsg" role="alert"></div><p class="note">Lupa kata sandi? Hubungi admin aplikasi. Akun email lama tetap bisa masuk dengan mengetik emailnya di kolom NPSN.</p><button class="b" id="aloc" type="button">Lanjut tanpa akun (lokal saja)</button></form></div>`);
 const sy=t=>$("#sys").textContent=t;
 /* ---- UI sekolah: BKU dan kertas kerja punya pilihan sekolah sendiri ---- */
 $("#cf").insertAdjacentHTML("beforebegin",`<div class="row"><label>Sekolah untuk BKU/LPJ: <select id="sb"></select></label><button class="b" id="sbn">+ Sekolah baru</button><button class="b d" id="sbd">Hapus sekolah</button></div><p class="note">Setiap sekolah punya BKU dan datanya sendiri. Menu Kertas Kerja memakai pilihan sekolah tersendiri, jadi BKU sekolah A dan kertas kerja sekolah lain bisa dikerjakan bergantian.</p>`);
@@ -940,7 +940,7 @@ sibuk=true;$("#ain").disabled=$("#aup").disabled=true;msg("Memproses...");
 try{const r=daftar?await cloud.auth.signUp({email:em,password:pw}):await cloud.auth.signInWithPassword({email:em,password:pw});
 if(r.error)return msg(pesan(r.error));
 if(!r.data.session)return msg("Akun belum aktif. Admin harus mematikan Confirm email di Supabase (jika NPSN sudah pernah didaftarkan, hapus dulu akun lamanya).");
-user=r.data.user;msg("");$("#apw").value="";$("#au").classList.remove("on");$("#in2").style.display="none";
+const ad=await cloud.from("lpj_admin").select("user_id");if(!ad.data||!ad.data.length){await cloud.auth.signOut();return msg("Khusus admin. Sekolah memakai halaman sekolah.html.")}user=r.data.user;msg("");$("#apw").value="";$("#au").classList.remove("on");$("#in2").style.display="none";
 if(daftar&&!S.cfg.npsn){S.cfg.npsn=v;save();refB()}
 await start()}catch(e){msg(pesan(e))}finally{sibuk=false;$("#ain").disabled=$("#aup").disabled=false}}
 $("#afm").onsubmit=e=>{e.preventDefault();auth(0)};$("#aup").onclick=()=>auth(1);
@@ -948,6 +948,102 @@ $("#ashow").onchange=e=>$("#apw").type=e.target.checked?"text":"password";
 $("#in2").onclick=()=>$("#au").classList.add("on");
 $("#aloc").onclick=()=>{$("#au").classList.remove("on");sy("Mode lokal (belum masuk)");$("#in2").style.display=""};
 $("#out2").onclick=async()=>{await push();if(dirty.size&&!confirm("Ada perubahan yang belum tersimpan ke server. Tetap keluar?"))return;await cloud.auth.signOut();localStorage.removeItem(LS2);localStorage.removeItem(LS);location.reload()};
-addEventListener("load",async()=>{schoolUI();if(!cloud){sy("Mode lokal (Supabase belum dikonfigurasi)");return}const{data}=await cloud.auth.getSession();if(data.session){user=data.session.user;start()}else{$("#au").classList.add("on");$("#in2").style.display="";sy("Belum masuk")}});
+addEventListener("load",async()=>{schoolUI();if(!cloud){sy("Mode lokal (Supabase belum dikonfigurasi)");return}const{data}=await cloud.auth.getSession();const ok=data.session&&((await cloud.from("lpj_admin").select("user_id")).data||[]).length;if(data.session&&!ok){await cloud.auth.signOut();data.session=null}if(data.session){user=data.session.user;start()}else{$("#au").classList.add("on");$("#in2").style.display="";sy("Belum masuk")}});
+</script>
+<script>
+/* ===== Menu Rekon BOSP (tambahan, tidak mengubah menu lain) ===== */
+(()=>{const SK=[["70011946", "SDIT ISP KARAWANG"], ["20236688", "SDN PASIRTALAGA I"], ["20236689", "SDN PASIRTALAGA II"], ["20236690", "SDN PASIRTALAGA III"], ["70050376", "SDI AHLIYA AFIEFAH"], ["20236991", "SDN TALAGAMULYA"], ["20236027", "SDN CARIUMULYA I"], ["20253136", "SDN CARIUMULYA II"], ["20241487", "SDN CARIUMULYA III"], ["20236094", "SDN CILEWO I"], ["20236095", "SDN CILEWO II"], ["20236096", "SDN CILEWO III"], ["20236502", "SDN LINGGARSARI I"], ["20236503", "SDN LINGGARSARI II"], ["20234970", "SDN PULOSARI"], ["20236146", "SDN CIWULAN I"], ["20236147", "SDN CIWULAN II"], ["20236273", "SDN KALIJAYA I"], ["20236274", "SDN KALIJAYA II"], ["20236025", "SDN CADASKERTAJAYA I"], ["20236026", "SDN CADASKERTAJAYA II"], ["20236265", "SDN KALIBUAYA I"], ["20236266", "SDN KALIBUAYA II"], ["69734344", "SDIT AL-GHIFARI"], ["69883612", "SDIT AL-KIFAH"], ["20236992", "SDN TALAGASARI I"], ["20236993", "SDN TALAGASARI II"], ["20236994", "SDN TALAGASARI III"], ["20236995", "SDN TALAGASARI IV"], ["70001425", "SDIT INSAN HARAPAN"], ["20236679", "SDN PASIRMUKTI I"], ["20236675", "SDN PASIRKAMUNING I"], ["20236676", "SDN PASIRKAMUNING II"], ["20236677", "SDN PASIRKAMUNING III"], ["20236275", "SDN KALISARI I"], ["20236276", "SDN KALISARI II"], ["20236277", "SDN KALISARI III"]],Q=i=>document.getElementById(i),f=n=>Number(n||0).toLocaleString("id-ID");
+const nav=Q("nav"),btn=document.createElement("button");btn.dataset.t="7";btn.dataset.n="Rekon BOSP";btn.dataset.s="Unggah BKU, cocokkan saldo, lihat selisih.";
+btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 4h16v4H4zM4 10h7v10H4zM13 10h7v10h-7z"/></svg><span>Rekon BOSP</span>';nav.appendChild(btn);
+const sec=document.createElement("section");sec.className="tab";sec.id="t7";Q("t0").parentNode.appendChild(sec);
+btn.onclick=()=>{document.querySelectorAll("#nav button,.tab").forEach(x=>x.classList.remove("on"));btn.classList.add("on");sec.classList.add("on");if(Q("ttl"))Q("ttl").textContent="Rekon BOSP";muat()};
+let rows=[],admin=false,pilih=0;
+const npsn=()=>((user&&user.email||"").match(/^npsn-(\w{8})@/)||[])[1];
+const nama=n=>(SK.find(s=>s[0]===n)||[n,n])[1];
+function kelompok(r){const u=r.u,rek=r.rek,g=/(Terima|Setor) (PPh|PPN|SSPD|PB)/.test(u)&&!/BOSP/.test(u)?(/Terima/.test(u)?"Pajak Pungut":"Pajak Setor"):/Tarik Tunai/.test(u)?"Tarik Tunai":/Pergeseran/.test(u)?"Pergeseran":/Saldo/.test(u)?"Saldo Awal":/Terima Dana/.test(u)?"Dana BOSP":/Bunga/.test(u)?"Bunga Bank":/^5\.2/.test(rek)?"Belanja Modal":/^5\.1/.test(rek)?"Belanja Barang Jasa":"Lainnya";return{tgl:r.d,rek,bk:r.bk,u,m:r.pen,k:r.peng,s:r.saldo,g}}
+const isTunai=t=>/^BPU/.test(t.bk)||/^Pajak/.test(t.g)||/Saldo Tunai/.test(t.u);
+function rekap(T){const J=(g,k)=>T.filter(t=>t.g===g).reduce((a,t)=>a+Number(t[k]),0);let bank=0,kas=0,saldo=0,loncat=0;
+T.forEach(t=>{saldo+=t.m-t.k;if(saldo!==t.s){loncat++;saldo=t.s}if(t.g==="Pergeseran")return;if(t.g==="Tarik Tunai"){bank-=t.k;kas+=t.k}else if(isTunai(t))kas+=t.m-t.k;else bank+=t.m-t.k});
+return{awal:J("Saldo Awal","m"),dana:J("Dana BOSP","m"),bunga:J("Bunga Bank","m")-J("Bunga Bank","k"),barjas:J("Belanja Barang Jasa","k"),modal:J("Belanja Modal","k"),pungut:J("Pajak Pungut","m"),setor:J("Pajak Setor","k"),lain:T.filter(t=>t.g==="Lainnya").length,akhir:T.length?T[T.length-1].s:0,bank,kas,loncat}}
+async function bacaBKU(lib,data){
+ const pdf=await lib.getDocument({data}).promise;let T=[],head='';
+ for(let p=1;p<=pdf.numPages;p++){
+  const it=(await(await pdf.getPage(p)).getTextContent()).items.filter(i=>i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]}));
+  head+=it.map(i=>i.s).join(' ')+' ';
+  const A=it.filter(i=>i.x>740&&/^[\d.]+$/.test(i.s)&&it.filter(j=>Math.abs(j.y-i.y)<2&&j.x>590&&/^[\d.]+$/.test(j.s)).length==3).sort((a,b)=>b.y-a.y);
+  const R=A.map(()=>[]);
+  it.forEach(i=>{let k=-1,d=1e9;A.forEach((a,n)=>{const e=Math.abs(a.y-i.y);if(e<d){d=e;k=n}});if(k>=0&&d<(A.length>1?32:20))R[k].push(i)});
+  R.forEach((r,n)=>{
+   r.sort((a,b)=>Math.abs(a.y-b.y)<2?a.x-b.x:b.y-a.y);
+   const col=(a,b)=>r.filter(i=>i.x>=a&&i.x<b).map(i=>i.s);
+   const num=r.filter(i=>i.x>590&&Math.abs(i.y-A[n].y)<2).sort((a,b)=>a.x-b.x).map(i=>+i.s.replace(/\./g,''));
+   const tgl=col(0,80).join('').match(/\d\d-\d\d-\d{4}/);if(!tgl)return;
+   const u=col(235,590).join(' '),rek=col(128,190).join(''),bk=col(190,235).join('');
+   const g=/(Terima|Setor) (PPh|PPN|SSPD|PB)/.test(u)&&!/BOSP/.test(u)?(/Terima/.test(u)?'Pajak Pungut':'Pajak Setor'):/Tarik Tunai/.test(u)?'Tarik Tunai':/Pergeseran/.test(u)?'Pergeseran':/Saldo/.test(u)?'Saldo Awal':/Terima Dana/.test(u)?'Dana BOSP':/Bunga/.test(u)?'Bunga Bank':/^5\.2/.test(rek)?'Belanja Modal':/^5\.1/.test(rek)?'Belanja Barang Jasa':'Lainnya';
+   T.push({tgl:tgl[0],rek,bk,u,m:num[0],k:num[1],s:num[2],g});
+  });
+ }
+ const c=(re)=>(head.match(re)||[])[1];
+ return{T,npsn:c(/NPSN\s*:\s*(\d{8})/),periode:(c(/BULAN\s*:\s*([A-Z]+\s+TAHUN\s*:\s*\d{4})/)||'?').replace(/\s*TAHUN\s*:\s*/,' ')};
+}
+
+function selisih(x){const r=rekap(x.tx),a=[];
+if(r.loncat)a.push(r.loncat+" baris saldo BKU tidak berurutan");if(r.lain)a.push(r.lain+" transaksi belum terkelompok");
+if(r.pungut!==r.setor)a.push("Pajak dipungut − disetor: Rp"+f(r.pungut-r.setor));
+if(r.bank+r.kas!==r.akhir)a.push("Bank + tunai tidak sama dengan saldo BKU");
+if(x.rk!=null&&+x.rk!==r.bank)a.push("Selisih bank (rekening koran − buku): Rp"+f(x.rk-r.bank));
+if(x.fisik!=null&&+x.fisik!==r.kas)a.push("Selisih kas tunai (hasil hitung − buku): Rp"+f(x.fisik-r.kas));const J=j=>(x.berkas||[]).some(b=>b.j===j);if(x.periode&&!J("koran"))a.push("Rekening koran belum diunggah");if(x.periode&&rekap(x.tx).modal>0&&!J("modal"))a.push("Invoice belanja modal belum diunggah");const inv=(x.berkas||[]).filter(b=>b.j==="modal"),tot=inv.reduce((n,b)=>n+Number(b.t||0),0),md=x.periode?rekap(x.tx).modal:0;if(inv.length&&inv.every(b=>b.t)&&tot!==md)a.push("Total invoice Rp"+f(tot)+" tidak sama dengan belanja modal di BKU Rp"+f(md));return a}
+const daftar=(x,i,hapus)=>(x.berkas||[]).map((b,k)=>`<br><button class="b" data-b="${i}:${k}">${b.j==="koran"?"Rekening koran":"Invoice"}: ${esc(b.n)}</button>${hapus?` <button class="b d" data-h="${k}">Hapus</button>`:""}`).join("");
+const status=x=>selisih(x).length?"PERLU DICEK":x.rk!=null&&x.fisik!=null?"Sesuai":"Saldo riil belum diisi";
+const ringkas=x=>{const r=rekap(x.tx);return[["Saldo awal",r.awal],["Penerimaan dana BOSP",r.dana],["Bunga bank bersih",r.bunga],["Belanja barang dan jasa",r.barjas],["Belanja modal",r.modal],["Pajak dipungut",r.pungut],["Pajak disetor",r.setor],["Saldo akhir BKU",r.akhir],["Saldo bank menurut buku",r.bank],["Saldo tunai menurut buku",r.kas]]};
+async function muat(){if(!cloud||!user){sec.innerHTML='<h2>Rekon BOSP</h2><p class="note">Masuk dengan NPSN dulu untuk memakai rekon.</p>';return}
+const a=await cloud.from("lpj_admin").select("user_id");admin=!!(a.data&&a.data.length);
+const q=await cloud.from("lpj_rekon").select("*").order("urut");if(q.error){sec.innerHTML='<p class="note">Gagal memuat: '+esc(q.error.message)+'. Sudah menjalankan rekon-schema.sql?</p>';return}rows=q.data;gambar()}
+function gambar(){let h="<h2>Rekon BOSP</h2>";
+if(admin){const bad=rows.filter(x=>selisih(x).length);
+h+=(bad.length?`<p style="color:var(--warn)"><b>Perlu dicek: ${bad.length} laporan.</b></p>`:"")+`<p>${new Set(rows.map(x=>x.npsn)).size} dari ${SK.length} sekolah sudah mengirim.</p><button class="b p" id="rka">Unduh rekap kecamatan</button><table style="width:100%"><tr><th>Sekolah<th>Periode & status<th>Sandi</tr>`+
+SK.map(s=>`<tr><td>${esc(s[1])}<br><small>${s[0]}</small><td>${rows.map((x,i)=>x.npsn===s[0]?`${esc(x.periode)}: <b>${status(x)}</b> <button class="b" data-x="${i}">Excel</button>${daftar(x,i)}<br><small>${selisih(x).join("; ")}</small><br>`:"").join("")||"Belum unggah"}<td><button class="b d" data-r="${s[0]}">Reset</button></tr>`).join("")+"</table>"}
+else if(!npsn())h+='<p class="note">Akun ini bukan akun sekolah (NPSN) dan belum terdaftar sebagai admin.</p>';
+else{h+=`<p><b>${esc(nama(npsn()))}</b> · NPSN ${npsn()} <button class="b" id="rpw">Ganti sandi</button></p><p>Unggah BKU PDF: <input type="file" id="rfi" accept=".pdf" multiple></p>`;
+if(rows.length){pilih=Math.min(pilih,rows.length-1);const x=rows[pilih],s=selisih(x);
+h+=`<select id="rper">${rows.map((y,i)=>`<option value="${i}" ${i===pilih?"selected":""}>${esc(y.periode)}</option>`).join("")}</select><p style="color:${s.length?"var(--warn)":"inherit"}"><b>${status(x)}</b><br>${s.join("<br>")}</p><table style="width:100%">${ringkas(x).map(a=>`<tr><td>${a[0]}<td style="text-align:right">${f(a[1])}</tr>`).join("")}</table><p>Saldo rekening koran <input type="number" id="rrk" value="${x.rk??""}"> Kas tunai hasil hitung <input type="number" id="rfk" value="${x.fisik??""}"> <button class="b p" id="rok">Simpan & cocokkan</button></p><p>Rekening koran (PDF/foto): <input type="file" data-j="koran" accept=".pdf,image/*"></p><p>Invoice belanja modal (PDF/foto): <input type="file" data-j="modal" accept=".pdf,image/*" multiple></p><div>${daftar(x,pilih,1)}</div><p><button class="b" data-x="${pilih}">Unduh rekon Excel</button></p>`}}
+sec.innerHTML=h}
+async function unggah(files){for(const file of files){try{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const h=await bacaBKU(pdfjsLib,new Uint8Array(await file.arrayBuffer())),tx=h.T,id=h.npsn,per=h.periode.match(/^([A-Z]+) (\d{4})$/)||[];
+if(id!==npsn())throw new Error("NPSN di BKU ("+(id||"tidak terbaca")+") bukan NPSN sekolah ini");if(!tx.length||!per[1])throw new Error("BKU tidak terbaca");
+const bln=["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"].indexOf(per[1])+1;
+const r=await cloud.from("lpj_rekon").upsert({npsn:id,periode:per[1]+" "+per[2],urut:+per[2]*100+bln,tx,rk:null,fisik:null});if(r.error)throw r.error}catch(e){alert(file.name+": "+(e.message||e))}}muat()}
+function excel(list,nm){const wb=XLSX.utils.book_new(),add=(n,a)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n);
+if(!list){add("Rekap",[["NPSN","Sekolah","Periode",...ringkas({tx:[]}).map(a=>a[0]),"Status","Keterangan"],...SK.flatMap(s=>{const L=rows.filter(x=>x.npsn===s[0]);return L.length?L.map(x=>[s[0],s[1],x.periode,...ringkas(x).map(a=>a[1]),status(x),selisih(x).join("; ")]):[[s[0],s[1],"-",...Array(10).fill(""),"Belum unggah"]]})])}
+else{const x=list,T=x.tx,H=["Tanggal","Kode Rekening","No Bukti","Uraian","Penerimaan","Pengeluaran","Saldo"];
+add("Ringkasan",[[nama(x.npsn),x.npsn],["Periode",x.periode],...ringkas(x),["Saldo rekening koran",x.rk],["Kas tunai hasil hitung",x.fisik],["Status",status(x)],...selisih(x).map(s=>["Selisih",s])]);
+const buku=(n,flt,kas)=>{let s=0;add(n,[H,...T.filter(flt).map(t=>{let a=t.m,b=t.k;if(kas&&t.g==="Tarik Tunai"){a=t.k;b=0}s+=a-b;return[t.tgl,t.rek,t.bk,t.u,a,b,s]})])};
+add("BKU",[H,...T.map(t=>[t.tgl,t.rek,t.bk,t.u,t.m,t.k,t.s])]);buku("BP Pajak",t=>/^Pajak/.test(t.g));buku("BP Tunai",t=>t.g!=="Pergeseran"&&(t.g==="Tarik Tunai"||isTunai(t)),1);buku("BP Bank",t=>t.g!=="Pergeseran"&&!isTunai(t));
+for(const g of["Belanja Modal","Belanja Barang Jasa"])add(g,[H,...T.filter(t=>t.g===g).map(t=>[t.tgl,t.rek,t.bk,t.u,t.m,t.k,t.s])])}
+XLSX.writeFile(wb,"Rekon_"+nm.replace(/\s/g,"_")+".xlsx")}
+const simpan=(x,berkas)=>cloud.from("lpj_rekon").update({berkas}).eq("npsn",x.npsn).eq("periode",x.periode);
+function mutasi(teks){const B="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),R=[];
+for(const l of teks.split("\n")){const d=l.match(/(\d{2})\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s*(20\d\d)/),a=l.match(/\d{1,3}(?:[,.]\d{3})*[.,]\d{2}(?!\d)/g);
+if(!d||!a)continue;const n=s=>Math.round(+s.replace(/[.,](?=\d{3})/g,"").replace(",","."));
+R.push({bln:+d[3]*100+B.indexOf(d[2])+1,saldo:n(a[a.length-1]),mut:a.length>1?n(a[a.length-2]):null,debit:/\(/.test(l)})}
+let s=0;for(const r of R){r.ok=r.mut!=null&&(r.debit?s-r.mut:s+r.mut)===r.saldo;s=r.saldo}return R}
+async function teksPdf(file){const d=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let t="";for(let p=1;p<=d.numPages;p++)t+=(await(await d.getPage(p)).getTextContent()).items.map(i=>i.str).join(" ")+" ";return t}
+async function ocr(file){if(!window.Tesseract)await new Promise((ok,no)=>{const e=document.createElement("script");e.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+const w=await Tesseract.createWorker("eng");await w.setParameters({tessedit_pageseg_mode:"6"});let t="";
+if(/pdf$/i.test(file.name)){const d=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;for(let p=1;p<=d.numPages;p++){const g=await d.getPage(p),v=g.getViewport({scale:2.8}),c=document.createElement("canvas");c.width=v.width;c.height=v.height;await g.render({canvasContext:c.getContext("2d"),viewport:v}).promise;t+=(await w.recognize(c)).data.text+"\n"}}else t=(await w.recognize(file)).data.text;await w.terminate();return t}
+async function bukti(files,j){let saldo=null;const x=rows[pilih],L=[...(x.berkas||[])];for(const g of files){if(g.size>5e6){alert(g.name+": maksimal 5 MB");continue}
+const p=`${x.npsn}/${x.urut}/${j}-${Date.now()}.${(g.name.split(".").pop()||"pdf").replace(/\W/g,"")}`,r=await cloud.storage.from("lpj-bukti").upload(p,g);if(r.error){alert(g.name+": "+r.error.message);continue}const b={j,p,n:g.name};L.push(b);
+try{if(j==="koran"){alert("Tekan OK, lalu tunggu: mutasi sedang dibaca (bisa lebih dari satu menit).");const m=mutasi(await ocr(g)).filter(m=>m.bln<=x.urut);if(m.some(m=>m.bln===x.urut))saldo=m[m.length-1];else alert("Saldo periode ini tidak terbaca, ketik manual.")}
+else if(/pdf$/i.test(g.name)){const t=await teksPdf(g),n=(t.match(/NPSN[^0-9]{0,20}(\d{8})/)||[])[1],v=t.match(/(?:GRAND\s*TOTAL|dengan\s+Nominal\s*:)\s*Rp\.?\s*([\d.,]+)/i);if(n&&n!==x.npsn)alert("Perhatian: NPSN di invoice ("+n+") bukan NPSN sekolah ini.");if(v)b.t=+v[1].replace(/[.,]/g,"")}}catch(e){alert(g.name+": isi berkas tidak terbaca otomatis")}}
+const r=await simpan(x,L);if(r.error)alert(r.error.message);await muat();if(saldo&&Q("rrk")){Q("rrk").value=saldo.saldo;alert("Saldo akhir bank terbaca: Rp"+f(saldo.saldo)+". Cocokkan dengan mutasi"+(saldo.ok?"":" (periksa teliti)")+", lalu tekan Simpan & cocokkan.")}}
+sec.onchange=e=>{if(e.target.dataset.j)bukti([...e.target.files],e.target.dataset.j);if(e.target.id==="rfi")unggah([...e.target.files]);if(e.target.id==="rper"){pilih=+e.target.value;gambar()}};
+sec.onclick=async e=>{const t=e.target.closest("button");if(!t)return;
+if(t.dataset.b){const[i,k]=t.dataset.b.split(":"),r=await cloud.storage.from("lpj-bukti").createSignedUrl(rows[i].berkas[k].p,300);if(r.error)alert(r.error.message);else location.assign(r.data.signedUrl)}
+if(t.dataset.h&&confirm("Hapus berkas ini?")){const x=rows[pilih],L=[...x.berkas],[b]=L.splice(+t.dataset.h,1);await cloud.storage.from("lpj-bukti").remove([b.p]);await simpan(x,L);muat()}
+if(t.dataset.x){const x=rows[+t.dataset.x];excel(x,x.npsn+" "+x.periode)}
+if(t.id==="rka")excel(null,"Kecamatan Telagasari");
+if(t.id==="rok"){const v=i=>Q(i).value===""?null:+Q(i).value,x=rows[pilih],r=await cloud.from("lpj_rekon").update({rk:v("rrk"),fisik:v("rfk")}).eq("npsn",x.npsn).eq("periode",x.periode);if(r.error)alert(r.error.message);muat()}
+if(t.id==="rpw"){const p=prompt("Sandi baru (minimal 6 karakter)");if(!p)return;const r=await cloud.auth.updateUser({password:p});alert(r.error?r.error.message:"Sandi diganti")}
+if(t.dataset.r&&confirm("Reset sandi "+nama(t.dataset.r)+" ke NPSN?")){const r=await cloud.rpc("lpj_reset_sandi",{p_npsn:t.dataset.r});alert(r.error?r.error.message:r.data?"Sandi direset ke NPSN":"Sekolah ini belum pernah masuk")}}})();
 </script>
 </body></html>
