@@ -1604,6 +1604,30 @@ if(r.error)beri("✕ "+r.error.message,"gagal");else beri((d.tm==="ok"?"✓ Dise
 document.head.insertAdjacentHTML("beforeend",`<style>.tm-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}.tm-pilih button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:2px solid var(--line);border-radius:16px;padding:12px;text-align:left;font-weight:700}.tm-pilih b{display:block;font-size:28px}.tm-pilih .m b{color:#dc2626}.tm-pilih .k b{color:#d97706}.tm-pilih .s b,.tm-pilih .ok b{color:#16a34a}.tm-pilih button.on{border-color:#7c3aed;background:rgba(124,58,237,.1)}
 .tm{border:1px solid var(--line);border-left:7px solid #22c55e;border-radius:16px;padding:14px 16px;margin:12px 0}.tm.m{border-left-color:#dc2626}.tm.k{border-left-color:#f5b301}.tm header,.tm footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tm header{justify-content:space-between}.tm header b{display:block;font-size:17px}.tm footer{margin-top:10px}.tm-geser{overflow-x:auto;margin-top:8px}#t7 .tm table{width:100%}#t7 .tm td{vertical-align:middle;white-space:nowrap}#t7 .tm .tm-s{background:#fee2e2;color:#991b1b;font-weight:800;font-size:15px}
 .tm-kurang{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tm-kurang span{background:#fef3c7;color:#854d0e;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:600}#t7 .tm-r{border:2px solid #dc2626;color:#dc2626}.tm-kosong{text-align:center;padding:26px;border:1px dashed var(--line);border-radius:16px;font-weight:600}.tm-log p{margin:8px 0;font-size:13px}.tm-log small{opacity:.7}</style>`);
+/* ===== Verifikasi otomatis ===== */
+const OTO="Diverifikasi otomatis oleh sistem",otoAktif=()=>{try{return localStorage.getItem("lpj_auto")!=="0"}catch(e){return true}};
+var otoGalat="",otoJalan=false;
+/* alasan sebuah bulan tidak boleh disetujui sistem; kosong berarti boleh */
+function alasanManual(x){const v=verif.find(a=>a.npsn===x.npsn&&a.periode===x.periode),A=[],r=rekap(x.tx),m=terbaca(x.npsn,x.urut);
+if(v)A.push(v.sidik!==sidikV(x)?"Data berubah sesudah diperiksa":"Sudah pernah diputuskan admin");
+if(!m||!m.ok||x.rk==null||m.s!==+x.rk)A.push("Saldo rekening koran tidak terbaca pasti oleh sistem");
+if(x.urut%100!==1&&!rows.some(y=>y.npsn===x.npsn&&y.urut===urutLalu(x.urut)))A.push("Bulan sebelumnya belum ada, saldo awal tidak bisa dicocokkan");
+if(r.modal)A.push("Ada belanja modal, cek invoice");return A}
+async function otoVerif(){if(otoJalan||!otoAktif()||!admin||!verifSiap)return;
+const L=rows.filter(x=>kategori(x)==="s"&&!alasanManual(x).length);if(!L.length)return;otoJalan=true;
+const waktu=new Date().toISOString(),q=await cloud.from("lpj_verif").upsert(L.map(x=>({npsn:x.npsn,periode:x.periode,status:"ok",catatan:OTO+": angka cocok dan berkas lengkap.",sidik:sidikV(x),waktu})),{ignoreDuplicates:true});
+otoGalat=q.error?q.error.message:"";otoJalan=false;if(!q.error)await muat()}
+const muatOto=muat;muat=async()=>{await muatOto();await otoVerif()};
+const daftarOto=daftarPeriksa;
+daftarPeriksa=()=>{const P=[],S=[];for(const x of [...rows].sort((a,b)=>a.urut-b.urut)){const k=kategori(x);if(k==="ok")continue;const h=hasilV(x);
+if(k==="s")P.push([x,alasanManual(x)]);else S.push([x,[h.k==="m"?"Menunggu perbaikan sekolah":KAT[k][0]]])}
+const tabel=L=>`<div style="overflow-x:auto"><table class="vx">${L.map(([x,A])=>`<tr><td><b>${esc(nama(x.npsn))}</b><br><small>${esc(x.periode)}</small><td>${A.map(esc).join("<br>")||"Siap, menunggu verifikasi otomatis"}<td><button class="b p" data-vman="${x.npsn}|${x.urut}">Periksa</button>`).join("")}</table></div>`;
+const n=verif.filter(v=>v.status==="ok"&&String(v.catatan).startsWith(OTO)).length;
+return`<div class="vx-alat"><label><input type="checkbox" id="v-oto" ${otoAktif()?"checked":""}> Verifikasi otomatis</label><b>${n} bulan disetujui sistem</b></div>${otoGalat?`<p class="rp-warn">Gagal menyimpan verifikasi otomatis: ${esc(otoGalat)}</p>`:""}
+<h3>Perlu Anda periksa (${P.length})</h3>${P.length?tabel(P):"<p>Tidak ada antrean manual.</p>"}${S.length?`<details><summary>Belum beres di sisi sekolah (${S.length})</summary>${tabel(S)}</details>`:""}<hr>`+daftarOto()};
+sec.addEventListener("change",async e=>{if(e.target.id!=="v-oto")return;try{localStorage.setItem("lpj_auto",e.target.checked?"1":"0")}catch(er){}if(e.target.checked)await otoVerif();gambar()});
+sec.addEventListener("click",e=>{const t=e.target.closest("[data-vman]");if(!t||!admin)return;const[n,u]=t.dataset.vman.split("|");vN=n;vB=+u;vT=twDari(+u);gambar();sec.scrollIntoView()});
+if(admin){gambar();otoVerif()}
 })();
 </script>
 <style>
