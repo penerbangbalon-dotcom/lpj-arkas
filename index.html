@@ -1217,7 +1217,7 @@ const d=dataRekap(n),ak=d.H.indexOf("Saldo awal"),sel=(v,i,b)=>{const beda=(i===
 w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(d.judul)}</title><style>body{font:12px Arial;margin:14px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px;vertical-align:top}th{background:#eee;position:sticky;top:0}.n{text-align:right;white-space:nowrap}.beda{background:#f8d0cc;font-weight:700}td:last-child{min-width:220px}@page{size:A4 landscape;margin:7mm}@media print{button{display:none}body{margin:0;font-size:7px;-webkit-print-color-adjust:exact;print-color-adjust:exact}td,th{padding:2px}th{position:static}td:last-child{min-width:110px}}</style><button onclick="print()">Cetak / simpan PDF</button> <button id="xl">Unduh Excel</button><h2>${esc(d.judul)}</h2><p><b>${esc(d.sub)}</b> · Kotak merah: saldo awal berbeda dengan saldo akhir bulan lalu.</p><table><tr>${d.H.map(h=>`<th>${h}`).join("")}</tr>${d.B.map(b=>`<tr>${b.map((v,i)=>sel(v,i,b)).join("")}</tr>`).join("")}</table>`);w.document.close();
 w.document.getElementById("xl").onclick=()=>{const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([[d.judul],[d.sub],[],d.H,...d.B]);for(const k in ws)if(k[0]!=="!"&&ws[k].t==="n")ws[k].z="#,##0";ws["!cols"]=d.H.map((h,i)=>({wch:i===1?30:h==="Keterangan"?70:18}));XLSX.utils.book_append_sheet(wb,ws,"Rekap");XLSX.writeFile(wb,d.judul+(n?" "+n:"")+".xlsx")}}
 const gR=gambar;
-gambar=()=>{gR();const k=sec.querySelector("#rka");if(k)k.textContent="Pratinjau rekap kecamatan";
+gambar=()=>{gR();const k=sec.querySelector("#rka");if(k)k.textContent="📊 Lihat Rekap Rekon";
 if(admin)sec.querySelectorAll("button[data-r]").forEach(b=>b.insertAdjacentHTML("beforebegin",`<button class="b p" data-rk="${b.dataset.r}">Rekap</button> `));
 else{const p=sec.querySelector('[data-pane="laporan"]');if(p)p.insertAdjacentHTML("afterbegin",`<p><button class="b p" data-rk="${npsn()}">Pratinjau rekap sekolah (setahun)</button></p>`)}};
 sec.addEventListener("click",e=>{const t=e.target.closest("[data-rk]");if(t)pratinjau(t.dataset.rk)});
@@ -1484,6 +1484,61 @@ gambar=()=>{gL();if(!admin)return;const p=sec.querySelector('[data-pane="laporan
 p.insertAdjacentHTML("afterbegin",`<div class="rp-tw"><b>Pilih sekolah untuk laporan</b><select id="lap-s" aria-label="Sekolah laporan"><option value="">Seluruh sekolah</option>${SK.map(s=>`<option value="${s[0]}" ${s[0]===lapS?"selected":""}>${esc(s[1])}</option>`).join("")}</select></div><div class="ds-grid"><div class="ds-up"><b>1. Laporan rekap rekon</b><small>Angka per bulan, triwulan, semester, atau tahunan.</small><button class="b p" data-lap="rekon">Buka rekap rekon</button></div><div class="ds-up"><b>2. Laporan unggahan berkas</b><small>Berkas yang sudah dan belum diunggah operator.</small><button class="b p" data-lap="berkas">Buka laporan berkas</button></div></div>`)};
 sec.addEventListener("change",e=>{if(e.target.id==="lap-s")lapS=e.target.value});
 sec.addEventListener("click",e=>{const t=e.target.closest("[data-lap]");if(!t)return;if(t.dataset.lap==="rekon")pratinjau(lapS);else laporanBerkas(lapS)});
+/* ===== Tampilan admin modern & manajemen pengguna ===== */
+let U=null,uGalat="",uCari="";
+async function muatUser(){const r=await cloud.rpc("lpj_user_list");uGalat=r.error?r.error.message:"";U=r.data||[];gambar()}
+const surel=n=>"npsn-"+n.toLowerCase()+"@lpjarkas.sch.id",tgl=t=>t?new Date(t).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"belum pernah";
+const aksiU=a=>`<div class="um-aksi"><button class="b" data-um="sandi" data-id="${a.id}">🔑 Ganti sandi</button>${a.aktif?`<button class="b" data-um="nonaktif" data-id="${a.id}">⏸ Nonaktifkan</button>`:`<button class="b p" data-um="aktif" data-id="${a.id}">▶ Aktifkan</button>`}<button class="b d" data-um="hapus" data-id="${a.id}">Hapus</button></div>`;
+function paneUser(){if(uGalat)return`<p class="rp-warn">Daftar pengguna tidak bisa dimuat: ${esc(uGalat)}. Jalankan pengguna-schema.sql di Supabase.</p>`;if(!U)return"<p>Memuat pengguna…</p>";
+const adm=U.filter(a=>a.admin),punya=SK.filter(s=>U.some(a=>a.email===surel(s[0]))).length;
+const kartuS=SK.map(s=>{const a=U.find(x=>x.email===surel(s[0])),st=!a?"na":a.aktif?"s":"m";return`<div class="um ${st}" data-cari="${esc((s[1]+" "+s[0]).toLowerCase())}"><div class="um-k"><span class="um-av">${a?"🏫":"＋"}</span><div><b>${esc(s[1])}</b><small>NPSN ${s[0]}</small></div></div><small>${a?(a.aktif?"Aktif":"Dinonaktifkan")+" · masuk terakhir "+tgl(a.masuk):"Belum punya akun"}</small>${a?aksiU(a):`<div class="um-aksi"><button class="b p" data-um="buat" data-npsn="${s[0]}">Buat akun</button></div>`}</div>`}).join("");
+return`<div class="vx-alat"><b>${punya} dari ${SK.length} sekolah punya akun</b><input id="um-q" type="search" placeholder="Cari sekolah atau NPSN" value="${esc(uCari)}"></div>
+<h3>Administrator (${adm.length})</h3><div class="um-grid">${adm.map(a=>`<div class="um ok"><div class="um-k"><span class="um-av">🛡️</span><div><b>${esc(a.email)}</b><small>Masuk terakhir ${tgl(a.masuk)}</small></div></div>${a.id===user.id?"<small>Akun Anda</small>":`<div class="um-aksi"><button class="b" data-um="sandi" data-id="${a.id}">🔑 Ganti sandi</button><button class="b d" data-um="cabutadmin" data-id="${a.id}">Cabut admin</button></div>`}</div>`).join("")}</div>
+<h3>Akun sekolah</h3><div class="um-grid">${kartuS}</div>`}
+const saringU=()=>sec.querySelectorAll("[data-cari]").forEach(e=>e.hidden=!e.dataset.cari.includes(uCari.toLowerCase()));
+async function aksiUser(t){const k=t.dataset.um;
+if(k==="buat"){const n=t.dataset.npsn,p=prompt("Kata sandi awal untuk "+nama(n)+" (minimal 8 karakter):");if(p===null)return;if(p.length<8){alert("Sandi minimal 8 karakter.");return}
+const c=supabase.createClient(LPJ_SUPA.url,LPJ_SUPA.key,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"lpj-buat-akun"}}),r=await c.auth.signUp({email:surel(n),password:p});alert(r.error?r.error.message:"Akun "+nama(n)+" dibuat.")}
+else{const a=U.find(x=>x.id===t.dataset.id);if(!a)return;let sandi=null;
+if(k==="sandi"){sandi=prompt("Kata sandi baru untuk "+a.email+" (minimal 8 karakter):");if(sandi===null)return}
+else if(!confirm({nonaktif:"Nonaktifkan akun ",aktif:"Aktifkan akun ",cabutadmin:"Cabut hak admin ",hapus:"HAPUS PERMANEN akun beserta kertas kerja dan BKU miliknya: "}[k]+a.email+"?"))return;
+const r=await cloud.rpc("lpj_user_aksi",{p_id:a.id,p_aksi:k,p_sandi:sandi});alert(r.error?r.error.message:"Berhasil.")}
+await muatUser()}
+const paneSek=daftarPeriksa;
+daftarPeriksa=()=>{if(vM!=="tw")return paneSek();
+const O=["m","s","k","ok","na"],S=SK.map(x=>({s:x,k:katTW(x[0])})),jml=k=>S.filter(a=>a.k===k).length,T=S.filter(a=>vF==="semua"||a.k===vF).sort((a,b)=>O.indexOf(a.k)-O.indexOf(b.k)),isi=T.filter(a=>a.k!=="na"),kosong=T.filter(a=>a.k==="na"),siap=jml("s");
+const titik=(n,u)=>{const c=kategori(rows.find(y=>y.npsn===n&&y.urut===u));return`<span class="mk-bln ${c}" title="${KAT[c][0]}"><b>${KAT[c][1]}</b>${BLN[u%100-1]}</span>`};
+return`<div class="vx-alat"><span><button class="b p" data-vm="tw">Per triwulan</button> <button class="b" data-vm="sek">Per sekolah</button></span><label>Triwulan <select id="v-t">${[...new Set(bulanAda().map(twDari))].map(t=>`<option value="${t}" ${t===vT?"selected":""}>${namaTW(t)}</option>`).join("")}</select></label><button class="b p" data-vsiap="1" ${siap?"":"disabled"}>✓ Setujui semua yang siap (${siap})</button></div>
+<div class="vx-chip">${[["semua","Semua",S.length],...Object.entries(KAT).map(([k,v])=>[k,v[0],jml(k)])].map(([k,l,n])=>`<button class="${k} ${vF===k?"on":""}" data-vf="${k}"><b>${n}</b>${l}</button>`).join("")}</div>
+<div class="mk-grid">${isi.map(({s,k},i)=>`<article class="mk ${k}" style="animation-delay:${Math.min(i,12)*40}ms"><span class="vx-tanda ${k}">${KAT[k][1]} ${KAT[k][0]}</span><h4>${esc(s[1])}</h4><small>NPSN ${s[0]}</small><div class="mk-bulan">${bulanT(vT).map(u=>titik(s[0],u)).join("")}</div><button class="b p" data-vbuka="${s[0]}">${k==="ok"?"Lihat laporan":"Periksa sekarang →"}</button></article>`).join("")}</div>
+${kosong.length?`<details class="mk-kosong" ${vF==="na"?"open":""}><summary>💤 ${kosong.length} sekolah belum mengunggah</summary><div>${kosong.map(a=>`<span>${esc(a.s[1])}</span>`).join("")}</div></details>`:""}${T.length?"":"<p>Tidak ada sekolah pada kelompok ini.</p>"}`};
+const gM2=gambar;
+gambar=()=>{gM2();sec.classList.toggle("adm",!!admin);if(!admin)return;
+const hero=sec.querySelector(".rp-hero"),nav=sec.querySelector(".ds-nav");if(!hero||!nav)return;
+const kirim=new Set(rows.map(x=>x.npsn)).size,setuju=rows.filter(x=>hasilV(x).l==="Disetujui admin").length,pct=rows.length?Math.round(setuju/rows.length*100):0,masalah=rows.filter(x=>kategori(x)==="m").length;
+const h2=hero.querySelector("h2");if(h2)h2.textContent="Ruang Verifikasi";const k=hero.querySelector("#rka");if(k)k.textContent="📊 Lihat Rekap Rekon";
+hero.insertAdjacentHTML("beforeend",`<div class="hr-stat"><div class="hr-ring" style="--p:${pct}"><b>${pct}%</b></div><div><b>${kirim}/${SK.length}</b><small>sekolah mengirim</small></div><div><b>${setuju}/${rows.length}</b><small>laporan disetujui</small></div><div><b>${masalah}</b><small>angka berbeda</small></div></div>`);
+const ikon={verif:"✅ Periksa",dasbor:"📈 Statistik",sekolah:"🏫 Sekolah",laporan:"🧾 Laporan"};nav.querySelectorAll("[data-ta]").forEach(b=>{if(ikon[b.dataset.ta])b.textContent=ikon[b.dataset.ta]});
+nav.insertAdjacentHTML("beforeend",`<button class="${tabA==="user"?"on":""}" data-ta="user">👥 Pengguna</button>`);sec.insertAdjacentHTML("beforeend",pane("user",tabA,paneUser()));saringU()};
+sec.addEventListener("input",e=>{if(e.target.id==="um-q"){uCari=e.target.value;saringU()}});
+sec.addEventListener("click",e=>{const t=e.target.closest("button");if(!t||!admin)return;if(t.dataset.ta==="user")muatUser();if(t.dataset.um)aksiUser(t)});
+document.head.insertAdjacentHTML("beforeend",`<style>
+.adm .rp-hero{position:relative;overflow:hidden;border-radius:24px;padding:26px 28px;background:linear-gradient(120deg,#312e81,#6d28d9 55%,#be185d)!important;color:#fff;box-shadow:0 14px 34px rgba(76,29,149,.3)}
+.adm .rp-hero::after{content:"";position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.1);pointer-events:none}.adm .rp-hero h2{font-size:26px}
+.hr-stat{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;align-items:center}.hr-stat>div:not(.hr-ring){background:rgba(255,255,255,.14);border-radius:14px;padding:10px 18px}.hr-stat b{display:block;font-size:22px}
+.hr-ring{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,#4c1d95 74%,transparent 76%),conic-gradient(#34d399 calc(var(--p)*1%),rgba(255,255,255,.22) 0)}.hr-ring b{font-size:17px}
+.adm>.pin{display:none}
+.adm .ds-nav{border:0;background:rgba(124,58,237,.09);border-radius:16px;padding:6px}.adm .ds-nav button{border:0;border-radius:12px;padding:10px 18px;transition:background .2s,transform .15s}.adm .ds-nav button:hover{transform:translateY(-2px)}.adm .ds-nav button.on{background:linear-gradient(90deg,#4f46e5,#9333ea);color:#fff;box-shadow:0 6px 16px rgba(99,60,220,.35)}
+.adm .b{border-radius:12px;transition:transform .15s,box-shadow .2s}.adm .b:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 14px rgba(79,70,229,.22)}.adm .b:active{transform:scale(.96)}.adm .b.p{background:linear-gradient(90deg,#4f46e5,#9333ea);border-color:transparent;color:#fff}
+.adm .vx-chip button{border-radius:16px;min-width:118px;transition:transform .15s}.adm .vx-chip button:hover{transform:translateY(-3px)}.adm .vx-chip .m b{color:#ef4444}.adm .vx-chip .k b{color:#d99a00}.adm .vx-chip .s b,.adm .vx-chip .ok b{color:#16a34a}
+.mk-grid,.um-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin:12px 0}
+.mk,.um{border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:8px;animation:naik .4s ease both;transition:transform .18s,box-shadow .2s;background:linear-gradient(160deg,rgba(99,102,241,.08),transparent 60%)}
+.mk:hover,.um:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(49,46,129,.2)}@keyframes naik{from{opacity:0;translate:0 14px}}
+.mk.m,.um.m{border-top:5px solid #ef4444}.mk.k{border-top:5px solid #f5b301}.mk.s,.mk.ok,.um.s,.um.ok{border-top:5px solid #22c55e}.um.na{border-style:dashed}
+.mk h4{margin:4px 0 0;font-size:17px}.mk .vx-tanda{align-self:flex-start}.mk-bulan{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}.mk-bln{text-align:center;border-radius:12px;padding:8px 2px;background:rgba(148,163,184,.16);font-size:12px}.mk-bln b{display:block;font-size:18px}.mk-bln.m{background:rgba(239,68,68,.2)}.mk-bln.k{background:rgba(245,179,1,.22)}.mk-bln.s,.mk-bln.ok{background:rgba(34,197,94,.22)}.mk>.b{margin-top:auto}
+.mk-kosong{border:1px dashed var(--line);border-radius:16px;padding:14px}.mk-kosong summary{cursor:pointer;font-weight:700}.mk-kosong div{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.mk-kosong span{border:1px solid var(--line);border-radius:99px;padding:4px 11px;font-size:12px}
+.um-k{display:flex;gap:12px;align-items:center;min-width:0}.um-k b{display:block;overflow-wrap:anywhere}.um-av{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:21px;background:rgba(124,58,237,.18)}.um-aksi{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+@media (prefers-reduced-motion:reduce){.mk,.um{animation:none;transition:none}}</style>`);
 })();
 </script>
 <style>
