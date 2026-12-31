@@ -259,12 +259,18 @@ const nilaiBulan=x=>{if(!x)return"na";const t=tugas(x);return t.some(a=>a[0]==="
 const tab=(L,on,attr)=>`<div class="ds-nav">${L.map(([k,l])=>`<button class="${k===on?"on":""}" data-${attr}="${k}">${l}</button>`).join("")}</div>`;
 const pane=(k,on,h)=>`<div data-pane="${k}" ${k===on?"":"hidden"}>${h}</div>`;
 const bkuBox=`<label class="ds-drop"><b>Unggah BKU (PDF dari ARKAS)</b><span>Boleh beberapa bulan sekaligus</span><input type="file" id="rfi" accept=".pdf" multiple></label>`;
+let twS=null;
+const diTW=i=>rows.map((y,k)=>({y,k})).filter(a=>Math.floor(a.y.urut/100)===tahunRekon()&&bulanTW(i).includes(a.y.urut%100));
+const kartuTW=()=>`<div class="ds-tw">${[0,1,2,3].map(i=>{const L=diTW(i),n=L.map(a=>nilaiBulan(a.y)),w=!L.length?"na":n.includes("m")?"m":L.length<3||n.includes("k")?"k":"h";return`<button class="ds-bln ${w} ${i===twS?"on":""}" data-tri="${i}"><b>${TW[i]}</b><small>${bulanTW(i).map(b=>BLN[b-1]).join(", ")}</small><small>${L.length} dari 3 bulan${w==="h"?", beres":w==="m"?", perlu diperbaiki":""}</small></button>`}).join("")}</div>`;
 function sekolah(){const n=npsn(),th=tahunRekon(),kepala=`<div class="rp-hero"><h2>${esc(nama(n))}</h2><p>NPSN ${n} · Dasbor rekon ${th}</p><button class="b" id="rpw">Ganti sandi</button></div>`;
 if(!rows.length){sec.innerHTML=kepala+`<h3>Mulai dari sini</h3>${bkuBox}`;return}
-pilih=Math.min(Math.max(pilih,0),rows.length-1);const x=rows[pilih],r=rekap(x.tx),T=tugas(x),s=nilaiBulan(x);
-const strip=BLN.map((b,i)=>{const k=rows.findIndex(y=>y.urut===th*100+i+1),w=nilaiBulan(rows[k]);return`<button class="ds-bln ${w} ${k===pilih?"on":""}" ${k<0?"disabled":`data-bl="${k}"`}><b>${b}</b><small>${w==="na"?"Belum":w==="h"?"✓ Beres":w==="m"?"✕ Perbaiki":"… Lengkapi"}</small></button>`}).join("");
+pilih=Math.min(Math.max(pilih,0),rows.length-1);
+if(twS===null){const c=Math.floor(rows[pilih].urut/100)===th?rows[pilih]:[...rows].reverse().find(y=>Math.floor(y.urut/100)===th);twS=c?Math.floor((c.urut%100-1)/3):0;pTW=twS}
+const isi=diTW(twS);if(!isi.length){sec.innerHTML=kepala+kartuTW()+`<p><b>${TW[twS]} belum ada BKU.</b> Unggah BKU bulan ${bulanTW(twS).map(b=>BLN[b-1]).join(", ")}.</p>${bkuBox}`;return}
+if(!isi.some(a=>a.k===pilih))pilih=isi[isi.length-1].k;const x=rows[pilih],r=rekap(x.tx),T=tugas(x),s=nilaiBulan(x);
+const strip=bulanTW(twS).map(m=>{const i=m-1,b=BLN[i],k=rows.findIndex(y=>y.urut===th*100+i+1),w=nilaiBulan(rows[k]);return`<button class="ds-bln ${w} ${k===pilih?"on":""}" ${k<0?"disabled":`data-bl="${k}"`}><b>${b}</b><small>${w==="na"?"Belum":w==="h"?"✓ Beres":w==="m"?"✕ Perbaiki":"… Lengkapi"}</small></button>`}).join("");
 const kotak=Object.keys(JENIS).map(j=>{const L=(x.berkas||[]).map((b,k)=>({b,k})).filter(a=>a.b.j===j);return`<div class="ds-up ${L.length?"h":""}"><b>${JENIS[j]}</b><small>${L.length?"✓ "+L.length+" berkas":"Belum ada"}</small>${L.map(({b,k})=>`<div class="ds-file"><button class="b" data-b="${pilih}:${k}">${esc(b.n)}</button><button class="b d" data-h="${k}">Hapus</button></div>`).join("")}<input type="file" data-j="${j}" accept=".pdf,image/*" multiple aria-label="Unggah ${JENIS[j]}"></div>`}).join("");
-sec.innerHTML=kepala+`<div class="ds-strip">${strip}</div><div class="ds-status ${s}"><b>${esc(x.periode)}: ${WARNA[s]}</b><span>${T.length?T.length+" hal perlu Anda kerjakan":"Semua angka cocok dan berkas lengkap"}</span></div>
+sec.innerHTML=kepala+kartuTW()+`<div class="ds-strip">${strip}</div><div class="ds-status ${s}"><b>${esc(x.periode)}: ${WARNA[s]}</b><span>${T.length?T.length+" hal perlu Anda kerjakan":"Semua angka cocok dan berkas lengkap"}</span></div>
 ${tab([["ringkas","1. Ringkasan"],["unggah","2. Unggah berkas"],["cocok","3. Cocokkan saldo"],["laporan","4. Cetak & rincian"]],tabS,"ts")}
 ${pane("ringkas",tabS,kartu([["Saldo akhir BKU",r.akhir],["Uang di bank",r.bank],["Uang tunai",r.kas],["Total belanja",r.barjas+r.modal]])+`<h3>Yang harus dikerjakan</h3>${T.length?T.map(t=>`<button class="ds-todo ${t[0]}" data-ts="${t[2]}">${t[0]==="m"?"✕":"…"} ${esc(t[1])} <span>Buka ›</span></button>`).join(""):"<p>Tidak ada. Terima kasih.</p>"}`)}
 ${pane("unggah",tabS,bkuBox+`<h3>Bukti pendukung ${esc(x.periode)}</h3><div class="ds-grid">${kotak}</div>`)}
@@ -281,8 +287,9 @@ gambar=()=>{if(!admin){if(!npsn())return gTW();sekolah();peringatan();return}
 gTW();const hero=sec.querySelector(".rp-hero");if(!hero)return;const sisa=[...sec.children].filter(e=>e!==hero&&e.tagName!=="DIALOG"),lap=sec.querySelector(".rp-tw");
 hero.insertAdjacentHTML("afterend",tab([["dasbor","Dasbor"],["sekolah","Daftar sekolah"],["laporan","Laporan"]],tabA,"ta")+pane("dasbor",tabA,dasborAdmin())+pane("sekolah",tabA,"")+pane("laporan",tabA,""));
 const ps=sec.querySelector('[data-pane="sekolah"]');sisa.forEach(e=>{if(e!==lap)ps.appendChild(e)});if(lap)sec.querySelector('[data-pane="laporan"]').appendChild(lap)};
-sec.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;if(d.ts){tabS=d.ts;gambar()}if(d.ta){tabA=d.ta;gambar()}if(d.bl){pilih=+d.bl;gambar()}if(d.lihat)lihat(rows[+d.lihat])});
-document.head.insertAdjacentHTML("beforeend",`<style>.ds-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin:14px 0}
+sec.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;if(d.ts){tabS=d.ts;gambar()}if(d.ta){tabA=d.ta;gambar()}if(d.bl){pilih=+d.bl;gambar()}if(d.tri){twS=pTW=+d.tri;gambar()}if(d.lihat)lihat(rows[+d.lihat])});
+sec.addEventListener("change",e=>{if(e.target.id==="th-p")twS=null},true);
+document.head.insertAdjacentHTML("beforeend",`<style>.ds-tw{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}.ds-tw .on{outline:3px solid var(--ac)}.ds-tw small{display:block}#t7 .rp-hero select,#t7 .rp-hero option{color:#111827!important;-webkit-text-fill-color:#111827;background:#fff!important;min-width:96px;min-height:40px;padding:6px 10px;line-height:1.4}.ds-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin:14px 0}
 .ds-bln,.ds-todo,.ds-nav button{font:inherit;color:inherit;background:transparent;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:8px}.ds-bln small{display:block;font-size:11px}.ds-bln:disabled{opacity:.45}.ds-bln.on{outline:3px solid var(--ac)}
 .ds-bln.h,.ds-status.h,.ds-up.h,.ds-todo.h{border-bottom:5px solid #188038}.ds-bln.k,.ds-status.k,.ds-todo.k{border-bottom:5px solid #fbbc04}.ds-bln.m,.ds-status.m,.ds-todo.m{border-bottom:5px solid #d93025}
 .ds-status{border:1px solid var(--line);border-radius:14px;padding:14px 16px}.ds-status b{display:block;font-size:20px}
