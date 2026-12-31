@@ -886,7 +886,7 @@ draw();
 /* ===== Konfigurasi Supabase: isi dua nilai ini (Project Settings > API) ===== */
 const LPJ_SUPA={url:"https://hmwxolzhyompiyvkcgdr.supabase.co",key:"sb_publishable_aG37gV39CFwKdwPAQJL3Vw_bEaKdO5b"};
 const cloud=(window.supabase&&LPJ_SUPA.url&&LPJ_SUPA.key)?supabase.createClient(LPJ_SUPA.url,LPJ_SUPA.key):null;let user=null;
-document.body.insertAdjacentHTML("beforeend",`<style>#sy{position:fixed;right:12px;bottom:12px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center}@media(max-width:860px){#sy{bottom:76px}}#au{position:fixed;inset:0;z-index:50;background:rgba(10,30,32,.72);display:none;place-items:center}#au.on{display:grid}#au label{display:flex;flex-direction:column;gap:4px}#au input:not([type=checkbox]){width:100%;box-sizing:border-box}#au .bx{box-sizing:border-box;max-height:94vh;overflow:auto;background:var(--card);padding:22px;border-radius:14px;width:min(360px,92vw);display:flex;flex-direction:column;gap:10px}</style><div id="sy" class="ui"><span id="sys"></span><button class="b" id="in2" style="display:none;padding:2px 10px">Masuk</button><button class="b" id="out2" style="display:none;padding:2px 10px">Keluar</button></div><div id="au" class="ui"><form class="bx" id="afm" novalidate><h2>Masuk Admin LPJ ARKAS</h2><p class="note">Masukkan email admin dan kata sandi.</p><label>Email admin<input id="aid" autocomplete="username" placeholder="8 karakter, mis. 20201234"></label><label>Kata sandi<input id="apw" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter"></label><label style="flex-direction:row;gap:6px;align-items:center"><input id="ashow" type="checkbox" style="width:auto">Tampilkan kata sandi</label><button class="b p" id="ain" type="submit">Masuk</button><button class="b" id="aup" type="button">Daftar sekolah baru</button><div class="note" id="amsg" role="alert"></div><p class="note">Belum punya akun admin? Buat di Supabase. Sekolah masuk lewat sekolah.html.</p><button class="b" id="aloc" type="button">Lanjut tanpa akun (lokal saja)</button></form></div>`);
+document.body.insertAdjacentHTML("beforeend",`<style>#sy{position:fixed;right:12px;bottom:12px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center}@media(max-width:860px){#sy{bottom:76px}}#au{position:fixed;inset:0;z-index:50;background:rgba(10,30,32,.72);display:none;place-items:center}#au.on{display:grid}#au label{display:flex;flex-direction:column;gap:4px}#au input:not([type=checkbox]){width:100%;box-sizing:border-box}#au .bx{box-sizing:border-box;max-height:94vh;overflow:auto;background:var(--card);padding:22px;border-radius:14px;width:min(360px,92vw);display:flex;flex-direction:column;gap:10px}</style><div id="sy" class="ui"><span id="sys"></span><button class="b" id="in2" style="display:none;padding:2px 10px">Masuk</button><button class="b" id="out2" style="display:none;padding:2px 10px">Keluar</button></div><div id="au" class="ui"><form class="bx" id="afm" novalidate><h2>Masuk Admin LPJ ARKAS</h2><p class="note">Masukkan email admin dan kata sandi.</p><label>Email admin<input id="aid" autocomplete="username" placeholder="Email atau username admin"></label><label>Kata sandi<input id="apw" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter"></label><label style="flex-direction:row;gap:6px;align-items:center"><input id="ashow" type="checkbox" style="width:auto">Tampilkan kata sandi</label><button class="b p" id="ain" type="submit">Masuk</button><button class="b" id="aup" type="button">Daftar sekolah baru</button><div class="note" id="amsg" role="alert"></div><p class="note">Belum punya akun admin? Buat di Supabase. Sekolah masuk lewat sekolah.html.</p><button class="b" id="aloc" type="button">Lanjut tanpa akun (lokal saja)</button></form></div>`);
 const sy=t=>$("#sys").textContent=t;
 /* ---- UI sekolah: BKU dan kertas kerja punya pilihan sekolah sendiri ---- */
 $("#cf").insertAdjacentHTML("beforebegin",`<div class="row"><label>Sekolah untuk BKU/LPJ: <select id="sb"></select></label><button class="b" id="sbn">+ Sekolah baru</button><button class="b d" id="sbd">Hapus sekolah</button></div><p class="note">Setiap sekolah punya BKU dan datanya sendiri. Menu Kertas Kerja memakai pilihan sekolah tersendiri, jadi BKU sekolah A dan kertas kerja sekolah lain bisa dikerjakan bergantian.</p>`);
@@ -923,7 +923,7 @@ fixAct();useBku(W.act.bku);useRk(W.act.rk);try{localStorage.setItem(LS2,JSON.str
 async function start(){sy("Memuat data...");try{await pull();sy("Tersimpan di Supabase · "+akun());$("#out2").style.display=""}catch(e){sy("Gagal memuat: "+(e.message||e));$("#out2").style.display=""}}
 /* ---- masuk dengan NPSN: Supabase butuh format email, jadi NPSN diubah menjadi alamat internal (tidak pernah dikirimi email) ---- */
 const NPSN_DOMAIN="lpjarkas.sch.id"; /* JANGAN diubah setelah ada sekolah mendaftar */
-const toEmail=v=>v.includes("@")?v.toLowerCase():/^[a-z0-9]{8}$/i.test(v)?"npsn-"+v.toLowerCase()+"@"+NPSN_DOMAIN:null;
+const toEmail=v=>v.includes("@")?v.toLowerCase():/^(\d{8}|[a-z]\d{7})$/i.test(v)?"npsn-"+v.toLowerCase()+"@"+NPSN_DOMAIN:/^[a-z][a-z0-9._-]{2,19}$/i.test(v)?"adm-"+v.toLowerCase()+"@"+NPSN_DOMAIN:null;
 const akun=()=>{const m=(user.email||"").match(/^npsn-([a-z0-9]{8})@/);return m&&user.email.endsWith("@"+NPSN_DOMAIN)?"NPSN "+m[1].toUpperCase():user.email};
 function pesan(e){const t=((e&&e.code)||"")+" "+((e&&e.message)||e);
 if(/invalid.login|invalid_credentials/i.test(t))return"NPSN atau kata sandi salah. Belum punya akun? Tekan Daftar sekolah baru.";
@@ -1629,6 +1629,17 @@ return`<div class="vx-alat"><label><input type="checkbox" id="v-oto" ${otoAktif(
 <h3>Perlu Anda periksa (${P.length})</h3>${P.length?tabel(P):"<p>Tidak ada antrean manual.</p>"}${S.length?`<details><summary>Belum beres di sisi sekolah (${S.length})</summary>${tabel(S)}</details>`:""}<hr>`+daftarOto()};
 sec.addEventListener("change",async e=>{if(e.target.id!=="v-oto")return;try{localStorage.setItem("lpj_auto",e.target.checked?"1":"0")}catch(er){}if(e.target.checked)await otoVerif();gambar()});
 sec.addEventListener("click",e=>{const t=e.target.closest("[data-vman]");if(!t||!admin)return;const[n,u]=t.dataset.vman.split("|");vN=n;vB=+u;vT=twDari(+u);gambar();sec.scrollIntoView()});
+const paneUserDasar=paneUser;
+paneUser=()=>{const h=paneUserDasar();if(!U)return h;
+if(!window.LPJ_SUPER)return h.replace(/<h3>Administrator[\s\S]*(?=<h3>Akun sekolah)/,"");
+return`<div class="vx-alat"><b>Tambah admin Rekon BOSP</b><input id="na-u" placeholder="Username, mis. admin" autocomplete="off"><input id="na-p" type="password" placeholder="Sandi, minimal 8 karakter" autocomplete="new-password"><button class="b p" data-tambah-admin="1">Tambah admin</button></div>`+h};
+sec.addEventListener("click",async e=>{const t=e.target.closest("[data-tambah-admin]");if(!t||!window.LPJ_SUPER)return;
+const n=Q("na-u").value.trim().toLowerCase(),p=Q("na-p").value;
+if(!/^[a-z][a-z0-9._-]{2,19}$/.test(n)||/^[a-z]\d{7}$/.test(n)){alert("Username 3-20 karakter, diawali huruf, tanpa spasi.");return}
+if(p.length<8){alert("Sandi minimal 8 karakter.");return}
+t.disabled=true;const c=supabase.createClient(LPJ_SUPA.url,LPJ_SUPA.key,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"lpj-buat-akun"}}),a=await c.auth.signUp({email:"adm-"+n+"@lpjarkas.sch.id",password:p});
+const q=a.error?a:await cloud.rpc("lpj_user_aksi",{p_id:a.data.user.id,p_aksi:"jadiadmin"});
+alert(q.error?q.error.message:"Admin \""+n+"\" dibuat. Masuk dengan username tersebut.");await muatUser()});
 if(admin){gambar();otoVerif()}
 })();
 </script>
@@ -1678,4 +1689,9 @@ const rek=()=>{const B=[...t7.querySelectorAll(".ds-nav button")],ada=t7.querySe
 t7.prepend(panel("Pintasan Rekon","rk",B.map(b=>{const at=[...b.attributes].find(x=>x.name.startsWith("data-"));return[b.textContent,KET[at&&at.value]||"Buka rincian",()=>{const x=at&&t7.querySelector(`.ds-nav [${at.name}="${at.value}"]`);if(x){x.click();x.scrollIntoView({block:"start"})}}]})))};
 new MutationObserver(bku).observe(t0,{childList:true});bku();
 if(t7){new MutationObserver(rek).observe(t7,{childList:true});rek()}})();</script>
+<style>body.peran-admin #nav .grp.bk,body.peran-admin #nav [data-t],body.peran-admin #t0,body.peran-admin #t1,body.peran-admin #t2,body.peran-admin #t3,body.peran-admin #t4,body.peran-admin #t5,body.peran-admin #t6{display:none!important}</style>
+<script>/* peran: admin biasa hanya Rekon BOSP */
+if(cloud)cloud.auth.onAuthStateChange((ev,ses)=>setTimeout(async()=>{let a=null;if(ses){const q=await cloud.from("lpj_admin").select("*");a=q.data&&q.data[0]}
+window.LPJ_SUPER=!!(a&&a.super);const batas=!!a&&a.super===false;document.body.classList.toggle("peran-admin",batas);
+if(batas){const b=document.querySelector("#nav .grp.rk");if(b)b.click()}},0));</script>
 </body></html>
