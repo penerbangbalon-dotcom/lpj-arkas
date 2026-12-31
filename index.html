@@ -1151,7 +1151,7 @@ sec.addEventListener("change",e=>{if(e.target.id==="tw-p")pTW=+e.target.value;if
 sec.addEventListener("click",e=>{const t=e.target.closest("[data-tw]");if(!t)return;const n=admin?sTW:npsn();if(t.dataset.tw==="excel")excelRekon(n,pTW);else tampilRekon(n,t.dataset.tw==="tahun"?4:pTW)});
 document.head.insertAdjacentHTML("beforeend","<style>.rp-tw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px}.rp-tw>b{flex-basis:100%}</style>");
 /* ===== Dasbor sekolah & admin ===== */
-let tabS="ringkas",tabA="dasbor";
+let tabS="ringkas",tabA="verif";
 const WARNA={h:"Beres",k:"Belum lengkap",m:"Perlu diperbaiki",na:"Belum unggah"};
 const TIPS=["Pastikan BKU bulan lalu sudah versi terakhir, lalu unggah ulang.","Unduh ulang BKU dari ARKAS, lalu unggah lagi.","Unduh ulang BKU dari ARKAS, lalu unggah lagi.","Cek angka rekening koran dan transaksi yang belum tercatat di bank.","Hitung ulang uang tunai dan cek kuitansi yang belum dicatat.","Setor pajaknya, atau catat setorannya di ARKAS."];
 const ada=(x,j)=>(x.berkas||[]).filter(b=>b.j===j);
@@ -1313,6 +1313,70 @@ await muat();alert(pesan.join("\n"))};
 const gM=gambar;
 gambar=()=>{gM();if(admin)return;const p=sec.querySelector('[data-pane="cocok"]');if(!p||!rows[pilih])return;const u=rows[pilih].urut;
 rows.filter(x=>x.npsn===npsn()).forEach(x=>k7Baris(x).forEach(b=>{if(b.d.dari<=u&&u<=b.d.sampai)p.insertAdjacentHTML("beforeend",tabelK7(x.npsn,b.d))}))};
+/* ===== Verifikasi admin & hapus berkas ===== */
+let verif=[],verifSiap=true,vN="",vU=0;
+const sidikV=x=>JSON.stringify([x.tx.map(t=>[t.tgl,t.bk,Number(t.m),Number(t.k),Number(t.s)]),x.rk==null?null:+x.rk,x.fisik==null?null:+x.fisik,(x.berkas||[]).map(b=>[b.p,b.t??null]).sort()]);
+function hasilV(x){const v=verif.find(a=>a.npsn===x.npsn&&a.periode===x.periode);if(!v)return{k:"k",l:"Menunggu verifikasi",c:""};if(v.sidik!==sidikV(x))return{k:"k",l:"Data berubah, verifikasi ulang",c:v.catatan};return v.status==="ok"?{k:"h",l:"Disetujui admin",c:v.catatan}:{k:"m",l:"Perlu perbaikan",c:v.catatan}}
+const muatDasar=muat;
+muat=async()=>{await muatDasar();if(!cloud||!user)return;const q=await cloud.from("lpj_verif").select("*");verifSiap=!q.error;verif=q.data||[];gambar()};
+let vF="semua",vB=0;
+const KAT={m:["Ada angka berbeda","✕"],k:["Belum lengkap","…"],s:["Siap disetujui","✓"],ok:["Disetujui","✓✓"],na:["Belum unggah","–"]};
+function bandingkan(x){const r=rekap(x.tx),l=rows.find(y=>y.npsn===x.npsn&&y.urut===urutLalu(x.urut)),inv=ada(x,"modal"),tm=inv.length&&inv.every(b=>b.t!=null)?inv.reduce((a,b)=>a+Number(b.t),0):null,tb=tarikBKU(x);
+return[["Saldo awal",r.awal,l?rekap(l.tx).akhir:null,"Akhir bulan lalu","bku"],["Saldo di bank",r.bank,x.rk==null?null:+x.rk,"Rekening koran","koran"],["Uang tunai",r.kas,x.fisik==null?null:+x.fisik,"Hasil hitung",""],["Pajak",r.pungut,r.setor,"Pajak disetor","pajak"],...(tb?[["Tarik tunai",tb,slipTotal(x),"Slip penarikan","slip"]]:[]),...(r.modal?[["Belanja modal",r.modal,tm,"Invoice","modal"]]:[])]}
+const beda=b=>b[2]!=null&&Math.round(b[1]-b[2])!==0;
+function kategori(x){if(!x)return"na";if(hasilV(x).l==="Disetujui admin")return"ok";return selisih(x).length||bandingkan(x).some(beda)?"m":tugas(x).length?"k":"s"}
+const bulanAda=()=>[...new Set(rows.map(x=>x.urut))].sort();
+const diBulan=n=>rows.find(x=>x.npsn===n&&x.urut===vB);
+function daftarPeriksa(){const S=SK.map(s=>{const x=diBulan(s[0]);return{s,x,k:kategori(x)}}),jml=k=>S.filter(a=>a.k===k).length,urutan="mskokna",T=S.filter(a=>vF==="semua"||a.k===vF).sort((a,b)=>["m","s","k","ok","na"].indexOf(a.k)-["m","s","k","ok","na"].indexOf(b.k));
+return`<div class="vx-alat"><label>Bulan yang diperiksa <select id="v-b">${bulanAda().map(u=>`<option value="${u}" ${u===vB?"selected":""}>${esc(rows.find(x=>x.urut===u).periode)}</option>`).join("")}</select></label><b>${jml("ok")} dari ${S.length-jml("na")} laporan sudah disetujui</b></div>
+<div class="vx-chip">${[["semua","Semua",S.length],...Object.entries(KAT).map(([k,v])=>[k,v[0],jml(k)])].map(([k,l,n])=>`<button class="${k} ${vF===k?"on":""}" data-vf="${k}"><b>${n}</b>${l}</button>`).join("")}</div>
+<div style="overflow-x:auto"><table class="vx"><tr><th>Sekolah<th>Keadaan<th>Yang perlu diperhatikan<th></tr>${T.map(({s,x,k})=>{const B=x?bandingkan(x).filter(beda).map(b=>b[0]+" beda "+rp(Math.abs(b[1]-b[2]))):[],t=x&&k!=="ok"?tugas(x):[];
+return`<tr class="${k}"><td><b>${esc(s[1])}</b><br><small>${s[0]}</small><td><span class="vx-tanda ${k}">${KAT[k][1]} ${KAT[k][0]}</span><td>${B.length?esc(B.join(", ")):t.length?esc(t[0][1])+(t.length>1?` <small>(+${t.length-1} lagi)</small>`:""):"-"}<td>${x?`<button class="b p" data-vbuka="${s[0]}">${k==="ok"?"Lihat":"Periksa"}</button>`:""}</tr>`}).join("")||'<tr><td colspan="4">Tidak ada sekolah pada kelompok ini.</tr>'}</table></div>`}
+function paneVerif(){if(!rows.length)return"<p>Belum ada sekolah yang mengunggah.</p>";
+const awas=verifSiap?"":'<p class="rp-warn">Jalankan verifikasi-schema.sql di Supabase agar verifikasi dan hapus berkas berfungsi.</p>';
+if(!bulanAda().includes(vB))vB=bulanAda().pop();
+const x=vN&&diBulan(vN);if(!x){vN="";return awas+daftarPeriksa()}vU=x.urut;
+const h=hasilV(x),k=kategori(x),T=tugas(x),B=bandingkan(x),ix=j=>(x.berkas||[]).findIndex(b=>b.j===j);
+const pesan={m:"Jangan disetujui dulu. Ada angka yang tidak sama.",k:"Belum lengkap. Lihat daftar kekurangan di bawah.",s:"Semua cocok dan lengkap. Silakan cek berkas, lalu setujui.",ok:"Laporan ini sudah Anda setujui."}[k];
+const lain=Object.keys(JENIS).concat("bku").map(j=>{const F=(x.berkas||[]).map((b,i)=>({b,i})).filter(a=>a.b.j===j);return F.length?`<div class="ds-up h"><b>${j==="bku"?"BKU asli":JENIS[j]}</b>${F.map(({b,i})=>`<button class="b" data-vb="${i}">${esc(b.n)}${b.t!=null?" · "+rp(+b.t):""}</button>`).join("")}</div>`:""}).join("");
+return`${awas}<div class="vx-alat"><button class="b" data-vk="1">‹ Kembali ke daftar</button><button class="b" data-vn="1">Sekolah berikutnya ›</button></div>
+<div class="vx-vonis ${k}"><small>${esc(nama(x.npsn))} · NPSN ${x.npsn} · ${esc(x.periode)}</small><b>${pesan}</b><span>Status: ${h.l}${h.c?" · Catatan: "+esc(h.c):""}</span></div>
+<h3>1. Bandingkan angka</h3><div style="overflow-x:auto"><table class="vx"><tr><th>Diperiksa<th>Menurut BKU<th>Menurut bukti<th>Hasil<th>Bukti</tr>${B.map(b=>{const i=ix(b[4]),c=b[2]==null?"k":beda(b)?"m":"s";return`<tr class="${c}"><td><b>${b[0]}</b><td class="n">${rp(b[1])}<td class="n">${b[2]==null?"–":rp(b[2])}<br><small>${b[3]}</small><td><span class="vx-tanda ${c}">${c==="s"?"✓ Sama":c==="m"?"✕ Beda "+rp(Math.abs(b[1]-b[2])):"… Belum ada"}</span><td>${i>=0?`<button class="b" data-vb="${i}">Buka</button>`:"-"}</tr>`}).join("")}</table></div>
+${selisih(x).length?`<p class="rp-warn">${selisih(x).map(esc).join("<br>")}</p>`:""}
+<h3>2. Cek berkas</h3>${lain?`<div class="ds-grid">${lain}</div>`:"<p>Belum ada berkas.</p>"}${T.length?`<p><b>Masih kurang:</b></p><ul>${T.map(t=>`<li>${esc(t[1])}`).join("")}</ul>`:""}
+<h3>3. Beri keputusan</h3><textarea id="v-c" rows="3" style="width:100%;box-sizing:border-box" placeholder="Catatan untuk operator (wajib bila minta perbaikan)">${esc(h.c)}</textarea>
+<p><button class="b p" data-vs="ok">✓ Setujui</button> <button class="b" data-vs="revisi">Minta perbaikan</button></p>
+<details><summary>Rincian transaksi</summary>${kartu(ringkas(x))}${bagian(x.tx).map(tabel).join("")}</details>
+<details class="v-hapus"><summary>Hapus berkas unggahan</summary><p><label>Cakupan <select id="v-cak"><option value="bulan">Hanya ${esc(x.periode)}</option><option value="semua">Semua bulan sekolah ini</option></select></label></p><p><label><input type="checkbox" id="v-data"> Hapus juga angka rekon (sekolah mulai dari awal)</label></p><button class="b d" data-vh="1">Hapus permanen</button></details>`}
+function berikut(){const L=SK.map(s=>s[0]),i=L.indexOf(vN);vN=[...L.slice(i+1),...L.slice(0,i)].find(n=>{const x=diBulan(n);return x&&kategori(x)!=="ok"})||"";gambar()}
+document.head.insertAdjacentHTML("beforeend",`<style>.vx{width:100%;border-collapse:collapse}.vx th,.vx td{padding:10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}.vx .n{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:15px}
+.vx tr.m>td:first-child{box-shadow:inset 5px 0 #d93025}.vx tr.k>td:first-child{box-shadow:inset 5px 0 #fbbc04}.vx tr.s>td:first-child,.vx tr.ok>td:first-child{box-shadow:inset 5px 0 #188038}
+.vx-tanda{display:inline-block;white-space:nowrap;border-radius:99px;padding:4px 10px;font-weight:700;font-size:12px;background:#9aa0a6;color:#111}.vx-tanda.m{background:#d93025;color:#fff}.vx-tanda.k{background:#fbbc04}.vx-tanda.s,.vx-tanda.ok{background:#188038;color:#fff}
+.vx-alat{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:12px 0}
+.vx-chip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.vx-chip button{font:inherit;color:inherit;background:transparent;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:8px 14px;text-align:left}.vx-chip b{display:block;font-size:22px}.vx-chip button.on{outline:3px solid var(--ac)}
+.vx-vonis{border-radius:16px;padding:18px;border:2px solid #188038;background:rgba(24,128,56,.1)}.vx-vonis b{display:block;font-size:20px;margin:6px 0}.vx-vonis small,.vx-vonis span{display:block}.vx-vonis.m{border-color:#d93025;background:rgba(217,48,37,.1)}.vx-vonis.k{border-color:#f2b600;background:rgba(251,188,4,.12)}</style>`);
+async function daftarFile(folder){const s=cloud.storage.from("lpj-bukti"),hasil=[];for(let o=0;;o+=100){const q=await s.list(folder,{limit:100,offset:o});if(q.error)throw q.error;for(const a of q.data){const p=folder+"/"+a.name;if(a.id)hasil.push(p);else hasil.push(...await daftarFile(p))}if(q.data.length<100)return hasil}}
+async function hapusBerkas(){const semua=Q("v-cak").value==="semua",data=Q("v-data").checked,n=vN,u=vU;
+const apa=(semua?"SEMUA bulan":"bulan terpilih")+" "+nama(n);
+if(!confirm("Hapus permanen seluruh berkas "+apa+(data?" beserta angka rekonnya":"")+"? Tidak bisa dibatalkan."))return;
+try{const F=await daftarFile(semua?n:n+"/"+u),q=await cloud.rpc("lpj_hapus_rekon",{p_npsn:n,p_urut:semua?null:u,p_data:data});if(q.error)throw q.error;
+let terhapus=0;for(let i=0;i<F.length;i+=100){const d=await cloud.storage.from("lpj-bukti").remove(F.slice(i,i+100));if(d.error)throw d.error;terhapus+=d.data.length}
+alert(terhapus<F.length?"Hanya "+terhapus+" dari "+F.length+" berkas yang terhapus. Coba hapus lagi.":terhapus+" berkas dihapus.")}catch(e){alert("Gagal menghapus: "+(e.message||e))}
+await muat()}
+const gV=gambar;
+gambar=()=>{gV();if(!admin){const s=sec.querySelector(".ds-status"),x=rows[pilih];if(s&&x){const h=hasilV(x);s.insertAdjacentHTML("afterend",`<div class="ds-status ${h.k}"><b>Verifikasi admin: ${h.l}</b>${h.c?`<span>${esc(h.c)}</span>`:""}</div>`)}return}
+const nav=sec.querySelector(".ds-nav");if(!nav)return;nav.insertAdjacentHTML("afterbegin",`<button class="${tabA==="verif"?"on":""}" data-ta="verif">Periksa laporan</button>`);sec.insertAdjacentHTML("beforeend",pane("verif",tabA,paneVerif()));
+sec.querySelectorAll("button[data-r]").forEach(b=>{if(rows.some(x=>x.npsn===b.dataset.r))b.insertAdjacentHTML("beforebegin",`<button class="b p" data-vbuka="${b.dataset.r}">Verifikasi</button> `)})};
+sec.addEventListener("change",e=>{if(e.target.id==="v-b"){vB=+e.target.value;gambar()}});
+sec.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t||!admin)return;const d=t.dataset;
+if(d.vf){vF=d.vf;gambar();return}if(d.vk){vN="";gambar();return}if(d.vn){berikut();return}
+if(d.vbuka){vN=d.vbuka;const M=rows.filter(a=>a.npsn===vN).map(a=>a.urut);if(!M.includes(vB))vB=Math.max(...M);tabA="verif";gambar();sec.scrollIntoView();return}
+const x=rows.find(a=>a.npsn===vN&&a.urut===vU);if(!x)return;
+if(d.vb){const w=window.open("","_blank"),r=await cloud.storage.from("lpj-bukti").createSignedUrl(x.berkas[+d.vb].p,300);if(r.error){if(w)w.close();alert(r.error.message)}else if(w)w.location.href=r.data.signedUrl;else location.assign(r.data.signedUrl)}
+if(d.vs){const c=Q("v-c").value.trim();if(d.vs==="revisi"&&!c){alert("Tulis catatan perbaikan untuk operator.");return}
+if(d.vs==="ok"&&tugas(x).length&&!confirm("Masih ada yang kurang atau bermasalah. Tetap setujui?"))return;
+const r=await cloud.from("lpj_verif").upsert({npsn:x.npsn,periode:x.periode,status:d.vs,catatan:c,sidik:sidikV(x),waktu:new Date().toISOString()});if(r.error){alert(r.error.message);await muat()}else{await muat();berikut()}}
+if(d.vh)hapusBerkas()});
 })();
 </script>
 <style>
