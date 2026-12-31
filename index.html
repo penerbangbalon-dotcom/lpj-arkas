@@ -1383,6 +1383,30 @@ if(d.vs){const c=Q("v-c").value.trim();if(d.vs==="revisi"&&!c){alert("Tulis cata
 if(d.vs==="ok"&&tugas(x).length&&!confirm("Masih ada yang kurang atau bermasalah. Tetap setujui?"))return;
 const r=await cloud.from("lpj_verif").upsert({npsn:x.npsn,periode:x.periode,status:d.vs,catatan:c,sidik:sidikV(x),waktu:new Date().toISOString()});if(r.error){alert(r.error.message);await muat()}else{await muat();berikut()}}
 if(d.vh)hapusBerkas()});
+/* ===== Periksa laporan per triwulan ===== */
+var vT=0;
+const twDari=u=>Math.floor(u/100)*10+Math.floor((u%100-1)/3),namaTW=t=>"TW "+["I","II","III","IV"][t%10]+" "+Math.floor(t/10);
+const bulanT=t=>[1,2,3].map(b=>Math.floor(t/10)*100+t%10*3+b),diTWa=n=>bulanT(vT).map(u=>rows.find(x=>x.npsn===n&&x.urut===u)).filter(Boolean);
+function katTW(n){const A=diTWa(n),K=A.map(kategori);return!A.length?"na":K.includes("m")?"m":A.length<3||K.includes("k")?"k":K.every(k=>k==="ok")?"ok":"s"}
+const paneBulan=paneVerif;
+daftarPeriksa=()=>{const O=["m","s","k","ok","na"],S=SK.map(x=>({s:x,k:katTW(x[0])})),jml=k=>S.filter(a=>a.k===k).length,T=S.filter(a=>vF==="semua"||a.k===vF).sort((a,b)=>O.indexOf(a.k)-O.indexOf(b.k));
+return`<div class="vx-alat"><label>Triwulan yang diperiksa <select id="v-t">${[...new Set(bulanAda().map(twDari))].map(t=>`<option value="${t}" ${t===vT?"selected":""}>${namaTW(t)}</option>`).join("")}</select></label><b>${jml("ok")} dari ${S.length-jml("na")} sekolah sudah disetujui</b></div>
+<div class="vx-chip">${[["semua","Semua",S.length],...Object.entries(KAT).map(([k,v])=>[k,v[0],jml(k)])].map(([k,l,n])=>`<button class="${k} ${vF===k?"on":""}" data-vf="${k}"><b>${n}</b>${l}</button>`).join("")}</div>
+<div style="overflow-x:auto"><table class="vx"><tr><th>Sekolah<th>Keadaan${bulanT(vT).map(u=>`<th>${BLN[u%100-1]}`).join("")}<th></tr>${T.map(({s:x,k})=>`<tr class="${k}"><td><b>${esc(x[1])}</b><br><small>${x[0]}</small><td><span class="vx-tanda ${k}">${KAT[k][1]} ${KAT[k][0]}</span>${bulanT(vT).map(u=>{const c=kategori(rows.find(y=>y.npsn===x[0]&&y.urut===u));return`<td><span class="vx-tanda ${c}" title="${KAT[c][0]}">${KAT[c][1]}</span>`}).join("")}<td>${k==="na"?"":`<button class="b p" data-vbuka="${x[0]}">${k==="ok"?"Lihat":"Periksa"}</button>`}</tr>`).join("")||'<tr><td colspan="6">Tidak ada sekolah pada kelompok ini.</tr>'}</table></div>`};
+paneVerif=()=>{if(!rows.length)return paneBulan();const semuaT=bulanAda().map(twDari);if(!semuaT.includes(vT))vT=semuaT[semuaT.length-1];
+if(!vN){vB=bulanT(vT).find(u=>bulanAda().includes(u));return paneBulan()}
+if(!diTWa(vN).length){const u=rows.filter(x=>x.npsn===vN).map(x=>x.urut);if(!u.length){vN="";return paneBulan()}vT=twDari(Math.max(...u))}
+const A=diTWa(vN);if(!A.some(x=>x.urut===vB))vB=(A.find(x=>kategori(x)!=="ok")||A[0]).urut;
+const kartuB=bulanT(vT).map(u=>{const x=A.find(a=>a.urut===u),c=kategori(x);return`<button class="b ${u===vB?"p":""}" ${x?`data-vbl="${u}"`:"disabled"}>${BLN[u%100-1]}: ${KAT[c][1]} ${KAT[c][0]}</button>`}).join(" ");
+return`<h3>${esc(nama(vN))}, ${namaTW(vT)}</h3><p>${kartuB}</p>${paneBulan()}<div class="vx-vonis ${katTW(vN)}" style="margin-top:16px"><b>Keputusan satu ${namaTW(vT)}</b><span>Berlaku untuk ${A.length} bulan yang sudah diunggah: ${A.map(x=>esc(x.periode)).join(", ")}</span><textarea id="vt-c" rows="3" style="width:100%;box-sizing:border-box;margin:8px 0" placeholder="Pesan untuk operator (wajib bila minta perbaikan)"></textarea><button class="b p" data-vtw="ok">✓ Setujui satu TW</button> <button class="b" data-vtw="revisi">Minta perbaikan satu TW</button></div>`};
+berikut=()=>{const L=SK.map(s=>s[0]),i=L.indexOf(vN);vN=[...L.slice(i+1),...L.slice(0,i)].find(n=>!["na","ok"].includes(katTW(n)))||"";vB=0;gambar()};
+sec.addEventListener("change",e=>{if(e.target.id==="v-t"){vT=+e.target.value;gambar()}});
+sec.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t||!admin)return;const d=t.dataset;
+if(d.vbl){vB=+d.vbl;gambar();return}if(!d.vtw)return;
+const A=diTWa(vN),c=Q("vt-c").value.trim();if(d.vtw==="revisi"&&!c){alert("Tulis pesan perbaikan untuk operator.");return}
+if(d.vtw==="ok"&&(A.length<3||A.some(x=>tugas(x).length||selisih(x).length||bandingkan(x).some(beda)))&&!confirm("Triwulan ini belum lengkap atau masih ada yang bermasalah. Tetap setujui bulan yang sudah diunggah?"))return;
+const waktu=new Date().toISOString(),q=await cloud.from("lpj_verif").upsert(A.map(x=>({npsn:x.npsn,periode:x.periode,status:d.vtw,catatan:c,sidik:sidikV(x),waktu})));
+if(q.error){alert(q.error.message);await muat()}else{await muat();berikut()}});
 /* ===== Rekap per bulan / triwulan / semester / tahun ===== */
 const PER=[...BLN.map((b,i)=>["b"+i,"Bulan "+b,[i+1]]),...[0,1,2,3].map(i=>["t"+i,"TW "+(i+1)+" ("+BLN[i*3]+"–"+BLN[i*3+2]+")",[1,2,3].map(b=>b+i*3)]),...[0,1].map(i=>["s"+i,"SMT "+(i+1)+" ("+BLN[i*6]+"–"+BLN[i*6+5]+")",[1,2,3,4,5,6].map(b=>b+i*6)]),["y","Tahunan (Jan–Des)",[1,2,3,4,5,6,7,8,9,10,11,12]]];
 const KOL=["Saldo awal","Dana BOSP","Bunga","Barang jasa","Modal","Non tunai (BNU)","Tunai (BPU)","Pajak dipungut","Pajak disetor","Saldo akhir","Bank menurut BKU","Rekening koran","Selisih bank","Tunai menurut BKU","Kas dihitung","Selisih kas","Invoice modal"];
