@@ -167,7 +167,7 @@ if(t.dataset.h&&confirm("Hapus berkas ini?")){const x=rows[pilih],L=[...x.berkas
 if(t.dataset.k){lihatBKU(rows[+sec.querySelector(`[data-bln="${t.dataset.k}"]`).value])}
 if(t.dataset.v||t.dataset.u){const n=t.dataset.v||t.dataset.u,x=rows[+sec.querySelector(`[data-bln="${n}"]`).value];if(t.dataset.v)lihat(x);else excel(x,x.npsn+" "+x.periode)}
 if(t.dataset.x){const x=rows[+t.dataset.x];excel(x,x.npsn+" "+x.periode)}
-if(t.id==="rka")excel(null,"Kecamatan Telagasari");
+if(t.id==="rka")pratinjau("");
 if(t.id==="rok"){const v=i=>Q(i).value===""?null:+Q(i).value,x=rows[pilih],r=await cloud.from("lpj_rekon").update({rk:v("rrk"),fisik:v("rfk")}).eq("npsn",x.npsn).eq("periode",x.periode);if(r.error)alert(r.error.message);muat()}
 if(t.id==="rpw"){const p=prompt("Sandi baru (minimal 6 karakter)");if(!p)return;const r=await cloud.auth.updateUser({password:p});alert(r.error?r.error.message:"Sandi diganti")}
 if(t.dataset.r&&confirm("Reset sandi "+nama(t.dataset.r)+" ke NPSN?")){const r=await cloud.rpc("lpj_reset_sandi",{p_npsn:t.dataset.r});alert(r.error?r.error.message:r.data?"Sandi direset ke NPSN":"Sekolah ini belum pernah masuk")}}
@@ -185,7 +185,7 @@ c("Kas tunai = hasil hitung",x.fisik==null?null:+x.fisik,r.kas,"Uang dihitung","
 c("Pajak dipungut = disetor",r.setor,r.pungut,"Disetor","Dipungut");return L}
 const salah=x=>cek(x).filter(c=>c.ok===false);
 const dasar=selisih;
-selisih=x=>{const a=dasar(x);if(cek(x)[0].ok===false)a.push("Saldo awal tidak sama dengan saldo akhir bulan lalu");return a};
+selisih=x=>{const a=dasar(x);const c=cek(x)[0];if(c.ok===false){const l=rows.find(y=>y.npsn===x.npsn&&y.urut===urutLalu(x.urut));a.push("Saldo awal "+rp(c.a)+" tidak sama dengan saldo akhir "+l.periode+" "+rp(c.b)+" (selisih "+rp(c.a-c.b)+")")}return a};
 daftar=(x,i,hapus)=>(x.berkas||[]).map((b,k)=>`<br><button class="b" data-b="${i}:${k}">${JENIS[b.j]||"Berkas"}: ${esc(b.n)}</button>${hapus?` <button class="b d" data-h="${k}">Hapus</button>`:""}`).join("");
 const daftarCek=x=>`<ul class="rp-cek">${cek(x).map(c=>`<li class="${c.ok===false?"m":c.ok?"h":"k"}"><b>${c.ok===false?"✕":c.ok?"✓":"…"} ${c.n}</b><small>${c.ok===false?`${c.an} ${rp(c.a)} · ${c.bn} ${rp(c.b)} · selisih ${rp(c.a-c.b)}`:c.ok?"Cocok":"Belum ada data pembanding"}</small></li>`).join("")}</ul>`;
 /* kelengkapan setahun: [judul, bulan wajib, sudah ada] */
@@ -292,6 +292,24 @@ document.head.insertAdjacentHTML("beforeend",`<style>.ds-strip{display:grid;grid
 .ds-form{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.ds-form label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:210px;font-weight:600}
 .ds-bar{display:flex;align-items:center;gap:10px;margin:6px 0}.ds-bar>span{width:100px;flex:none}.ds-bar i{flex:1;display:flex;height:24px;border-radius:8px;overflow:hidden}.ds-bar em{font-style:normal;font-size:12px;text-align:center;line-height:24px}
 em.h{background:#188038;color:#fff}em.k{background:#fbbc04;color:#222}em.m{background:#d93025;color:#fff}em.na{background:#9aa0a6;color:#222}.ds-leg em{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 8px}</style>`);
+/* ===== Pratinjau rekap kecamatan / per sekolah ===== */
+function dataRekap(n){const th=tahunRekon(),J=ringkas({tx:[]}).map(a=>a[0]),H=["NPSN","Sekolah","Periode","Saldo akhir bulan lalu",...J,"Status","Keterangan"];
+const kosong=(s,p)=>[s[0],s[1],p,null,...J.map(()=>null),"Belum unggah",""];
+const baris=(s,x)=>{const l=rows.find(y=>y.npsn===x.npsn&&y.urut===urutLalu(x.urut)),lalu=l?rekap(l.tx).akhir:null,ket=selisih(x);
+if(!l&&x.urut%100!==1)ket.push("BKU bulan lalu belum diunggah, saldo awal belum bisa dicek");
+return[s[0],s[1],x.periode,lalu,...ringkas(x).map(a=>a[1]),ket.length&&selisih(x).length?"PERLU DICEK":status(x),ket.join("; ")]};
+const B=SK.filter(s=>!n||s[0]===n).flatMap(s=>{if(n)return BLN.map((b,i)=>{const x=rows.find(y=>y.npsn===n&&y.urut===th*100+i+1);return x?baris(s,x):kosong(s,b+" "+th)});
+const L=rows.filter(x=>x.npsn===s[0]).sort((a,b)=>a.urut-b.urut);return L.length?L.map(x=>baris(s,x)):[kosong(s,"-")]});
+return{judul:n?"Rekap Rekon Sekolah "+th:"Rekap Rekon Kecamatan Telagasari",sub:n?nama(n)+" · NPSN "+n:"Seluruh sekolah",H,B}}
+function pratinjau(n){const w=window.open("","_blank");if(!w){alert("Tab baru diblokir peramban. Izinkan pop-up untuk situs ini.");return}
+const d=dataRekap(n),ak=d.H.indexOf("Saldo awal"),sel=(v,i,b)=>{const beda=(i===3||i===ak)&&b[3]!=null&&b[3]!==b[ak];return`<td class="${typeof v==="number"?"n ":""}${beda?"beda":""}">${v==null?"–":typeof v==="number"?f(v):esc(v)}`};
+w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(d.judul)}</title><style>body{font:12px Arial;margin:14px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px;vertical-align:top}th{background:#eee;position:sticky;top:0}.n{text-align:right;white-space:nowrap}.beda{background:#f8d0cc;font-weight:700}td:last-child{min-width:220px}@page{size:A4 landscape;margin:7mm}@media print{button{display:none}body{margin:0;font-size:7px;-webkit-print-color-adjust:exact;print-color-adjust:exact}td,th{padding:2px}th{position:static}td:last-child{min-width:110px}}</style><button onclick="print()">Cetak / simpan PDF</button> <button id="xl">Unduh Excel</button><h2>${esc(d.judul)}</h2><p><b>${esc(d.sub)}</b> · Kotak merah: saldo awal berbeda dengan saldo akhir bulan lalu.</p><table><tr>${d.H.map(h=>`<th>${h}`).join("")}</tr>${d.B.map(b=>`<tr>${b.map((v,i)=>sel(v,i,b)).join("")}</tr>`).join("")}</table>`);w.document.close();
+w.document.getElementById("xl").onclick=()=>{const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([[d.judul],[d.sub],[],d.H,...d.B]);for(const k in ws)if(k[0]!=="!"&&ws[k].t==="n")ws[k].z="#,##0";ws["!cols"]=d.H.map((h,i)=>({wch:i===1?30:h==="Keterangan"?70:18}));XLSX.utils.book_append_sheet(wb,ws,"Rekap");XLSX.writeFile(wb,d.judul+(n?" "+n:"")+".xlsx")}}
+const gR=gambar;
+gambar=()=>{gR();const k=sec.querySelector("#rka");if(k)k.textContent="Pratinjau rekap kecamatan";
+if(admin)sec.querySelectorAll("button[data-r]").forEach(b=>b.insertAdjacentHTML("beforebegin",`<button class="b p" data-rk="${b.dataset.r}">Rekap</button> `));
+else{const p=sec.querySelector('[data-pane="laporan"]');if(p)p.insertAdjacentHTML("afterbegin",`<p><button class="b p" data-rk="${npsn()}">Pratinjau rekap sekolah (setahun)</button></p>`)}};
+sec.addEventListener("click",e=>{const t=e.target.closest("[data-rk]");if(t)pratinjau(t.dataset.rk)});
 })();
 </script><script>
 const $=i=>document.getElementById(i),LIST=[["70011946", "SDIT ISP KARAWANG"], ["20236688", "SDN PASIRTALAGA I"], ["20236689", "SDN PASIRTALAGA II"], ["20236690", "SDN PASIRTALAGA III"], ["70050376", "SDI AHLIYA AFIEFAH"], ["20236991", "SDN TALAGAMULYA"], ["20236027", "SDN CARIUMULYA I"], ["20253136", "SDN CARIUMULYA II"], ["20241487", "SDN CARIUMULYA III"], ["20236094", "SDN CILEWO I"], ["20236095", "SDN CILEWO II"], ["20236096", "SDN CILEWO III"], ["20236502", "SDN LINGGARSARI I"], ["20236503", "SDN LINGGARSARI II"], ["20234970", "SDN PULOSARI"], ["20236146", "SDN CIWULAN I"], ["20236147", "SDN CIWULAN II"], ["20236273", "SDN KALIJAYA I"], ["20236274", "SDN KALIJAYA II"], ["20236025", "SDN CADASKERTAJAYA I"], ["20236026", "SDN CADASKERTAJAYA II"], ["20236265", "SDN KALIBUAYA I"], ["20236266", "SDN KALIBUAYA II"], ["69734344", "SDIT AL-GHIFARI"], ["69883612", "SDIT AL-KIFAH"], ["20236992", "SDN TALAGASARI I"], ["20236993", "SDN TALAGASARI II"], ["20236994", "SDN TALAGASARI III"], ["20236995", "SDN TALAGASARI IV"], ["70001425", "SDIT INSAN HARAPAN"], ["20236679", "SDN PASIRMUKTI I"], ["20236675", "SDN PASIRKAMUNING I"], ["20236676", "SDN PASIRKAMUNING II"], ["20236677", "SDN PASIRKAMUNING III"], ["20236275", "SDN KALISARI I"], ["20236276", "SDN KALISARI II"], ["20236277", "SDN KALISARI III"]];
