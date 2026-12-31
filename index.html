@@ -1407,6 +1407,23 @@ const A=diTWa(vN),c=Q("vt-c").value.trim();if(d.vtw==="revisi"&&!c){alert("Tulis
 if(d.vtw==="ok"&&(A.length<3||A.some(x=>tugas(x).length||selisih(x).length||bandingkan(x).some(beda)))&&!confirm("Triwulan ini belum lengkap atau masih ada yang bermasalah. Tetap setujui bulan yang sudah diunggah?"))return;
 const waktu=new Date().toISOString(),q=await cloud.from("lpj_verif").upsert(A.map(x=>({npsn:x.npsn,periode:x.periode,status:d.vtw,catatan:c,sidik:sidikV(x),waktu})));
 if(q.error){alert(q.error.message);await muat()}else{await muat();berikut()}});
+/* ===== Alat cepat verifikasi ===== */
+var vM="tw",vS="";tabA="verif";
+const daftarTW=daftarPeriksa,paneTW=paneVerif,CEPAT=["Rekening koran belum jelas, mohon unggah ulang.","Saldo bank belum cocok dengan BKU.","BA dan SPTJM bertanda tangan belum ada.","Invoice belanja modal belum lengkap."];
+daftarPeriksa=()=>{const th=Math.floor(vT/10),siap=SK.filter(x=>katTW(x[0])==="s").length;
+const atas=`<div class="vx-alat"><span><button class="b ${vM==="tw"?"p":""}" data-vm="tw">Per triwulan</button> <button class="b ${vM==="sek"?"p":""}" data-vm="sek">Per sekolah</button></span>${vM==="tw"?`<button class="b p" data-vsiap="1" ${siap?"":"disabled"}>✓ Setujui semua yang siap (${siap})</button>`:""}</div>`;
+if(vM==="tw")return atas+daftarTW();
+const ada=SK.filter(x=>rows.some(y=>y.npsn===x[0]));if(!ada.some(x=>x[0]===vS))vS=ada[0][0];const simpanT=vT;
+const baris=[0,1,2,3].map(i=>{vT=th*10+i;const k=katTW(vS);return`<tr class="${k}"><td><b>${namaTW(vT)}</b><td><span class="vx-tanda ${k}">${KAT[k][1]} ${KAT[k][0]}</span><td>${bulanT(vT).map(u=>{const c=kategori(rows.find(y=>y.npsn===vS&&y.urut===u));return`<span class="vx-tanda ${c}">${BLN[u%100-1]} ${KAT[c][1]}</span>`}).join(" ")}<td>${k==="na"?"":`<button class="b p" data-vbt="${vT}">Periksa</button>`}</tr>`}).join("");vT=simpanT;
+return atas+`<p><label>Sekolah <select id="v-s">${ada.map(x=>`<option value="${x[0]}" ${x[0]===vS?"selected":""}>${esc(x[1])}</option>`).join("")}</select></label></p><div style="overflow-x:auto"><table class="vx"><tr><th>Triwulan<th>Keadaan<th>Bulan<th></tr>${baris}</table></div>`};
+paneVerif=()=>paneTW().replace(/<textarea id="vt?-c"/g,m=>`<span>${CEPAT.map(t=>`<button class="b" data-cepat="${t}">+ ${t}</button>`).join(" ")}</span>`+m);
+sec.addEventListener("change",e=>{if(e.target.id==="v-s"){vS=e.target.value;gambar()}});
+sec.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t||!admin)return;const d=t.dataset;
+if(d.vm){vM=d.vm;gambar()}
+if(d.vbt){vT=+d.vbt;vN=vS;vB=0;gambar();sec.scrollIntoView()}
+if(d.cepat){let el=t.parentElement.nextElementSibling;if(el&&el.tagName==="TEXTAREA")el.value=(el.value?el.value+"\n":"")+d.cepat}
+if(d.vsiap){const S=SK.filter(x=>katTW(x[0])==="s");if(!confirm("Setujui "+namaTW(vT)+" untuk "+S.length+" sekolah berikut tanpa membuka berkasnya satu per satu?\n\n"+S.map(x=>x[1]).join("\n")))return;
+const waktu=new Date().toISOString(),q=await cloud.from("lpj_verif").upsert(S.flatMap(x=>diTWa(x[0])).map(x=>({npsn:x.npsn,periode:x.periode,status:"ok",catatan:"",sidik:sidikV(x),waktu})));if(q.error)alert(q.error.message);await muat()}});
 /* ===== Rekap per bulan / triwulan / semester / tahun ===== */
 const PER=[...BLN.map((b,i)=>["b"+i,"Bulan "+b,[i+1]]),...[0,1,2,3].map(i=>["t"+i,"TW "+(i+1)+" ("+BLN[i*3]+"–"+BLN[i*3+2]+")",[1,2,3].map(b=>b+i*3)]),...[0,1].map(i=>["s"+i,"SMT "+(i+1)+" ("+BLN[i*6]+"–"+BLN[i*6+5]+")",[1,2,3,4,5,6].map(b=>b+i*6)]),["y","Tahunan (Jan–Des)",[1,2,3,4,5,6,7,8,9,10,11,12]]];
 const KOL=["Saldo awal","Dana BOSP","Bunga","Barang jasa","Modal","Non tunai (BNU)","Tunai (BPU)","Pajak dipungut","Pajak disetor","Saldo akhir","Bank menurut BKU","Rekening koran","Selisih bank","Tunai menurut BKU","Kas dihitung","Selisih kas","Invoice modal"];
