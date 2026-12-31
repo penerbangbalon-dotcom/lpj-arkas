@@ -1555,6 +1555,55 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #t7 .lap-atas [data-tw]{min-height:48px;padding:10px 22px;font-size:15px;font-weight:800;border:0;border-radius:12px;color:#fff!important;box-shadow:0 6px 16px rgba(0,0,0,.2)}
 #t7 .lap-atas [data-tw="lihat"]{background:#4f46e5!important}#t7 .lap-atas [data-tw="excel"]{background:#15803d!important}#t7 .lap-atas [data-tw="tahun"]{background:#c2410c!important}
 @media (max-width:600px){#t7 .lap-atas>select,#t7 .lap-atas>button{flex:1 1 100%}}</style>`);
+/* ===== Pemberitahuan setiap aksi operator ===== */
+function beri(teks,jenis){let w=document.getElementById("nt");if(!w){w=document.createElement("div");w.id="nt";w.setAttribute("aria-live","polite");document.body.appendChild(w)}
+const d=document.createElement("div");d.className="nt "+(jenis||"ok");d.textContent=teks;d.onclick=()=>d.remove();w.appendChild(d);if(jenis!=="muat")setTimeout(()=>d.remove(),jenis==="gagal"?9000:5000);return d}
+function namaBerkas(p){const j=(String(p).split("/").pop()||"").split("-")[0];return j==="bku"?"File BKU":j==="k7"?"K7":(typeof JENIS!=="undefined"&&JENIS[j])||"Berkas"}
+function pasangNotif(){if(!cloud||cloud.__notif)return;cloud.__notif=1;
+const st=cloud.storage,asliS=st.from.bind(st);st.from=b=>{const api=asliS(b),up=api.upload&&api.upload.bind(api),rm=api.remove&&api.remove.bind(api);
+if(up)api.upload=async(p,...a)=>{if(admin)return up(p,...a);const t=beri("⏳ Mengunggah "+namaBerkas(p)+"…","muat"),r=await up(p,...a);t.remove();r.error?beri("✕ "+namaBerkas(p)+" gagal diunggah: "+r.error.message,"gagal"):beri("✓ "+namaBerkas(p)+" berhasil diunggah");return r};
+if(rm)api.remove=async L=>{const r=await rm(L);if(!admin)r.error?beri("✕ Berkas gagal dihapus: "+r.error.message,"gagal"):beri("🗑️ "+L.length+" berkas lama/terpilih dihapus","info");return r};return api};
+const asliF=cloud.from.bind(cloud);cloud.from=t=>{const q=asliF(t);if(t!=="lpj_rekon")return q;
+["upsert","update"].forEach(m=>{const f=q[m]&&q[m].bind(q);if(!f)return;q[m]=(isi,...a)=>{const b=f(isi,...a);if(admin)return b;const th=b.then.bind(b);
+b.then=(ok,no)=>th(r=>{if(r.error)beri("✕ Gagal menyimpan: "+r.error.message,"gagal");
+else if(isi.tx)beri("✓ Angka BKU "+(isi.periode||"")+" tersimpan");
+else if("rk" in isi||"fisik" in isi){const x=rows[pilih],v=x&&rekap(x.tx),s=[];if(v&&isi.rk!=null&&+isi.rk!==v.bank)s.push("bank beda "+rp(Math.abs(isi.rk-v.bank)));if(v&&isi.fisik!=null&&+isi.fisik!==v.kas)s.push("tunai beda "+rp(Math.abs(isi.fisik-v.kas)));
+s.length?beri("⚠️ Saldo tersimpan, tetapi "+s.join(" dan ")+". Periksa lagi sebelum menunggu verifikasi.","gagal"):beri("✓ Saldo tersimpan dan cocok dengan BKU")}
+else beri("✓ Daftar berkas diperbarui, menunggu diperiksa admin","info");return ok?ok(r):r},no);return b}});return q}}
+pasangNotif();
+document.head.insertAdjacentHTML("beforeend",`<style>#nt{position:fixed;right:14px;top:14px;z-index:120;display:grid;gap:8px;max-width:min(380px,calc(100vw - 28px))}.nt{padding:13px 16px;border-radius:14px;color:#fff;font-weight:600;line-height:1.45;box-shadow:0 10px 26px rgba(0,0,0,.25);cursor:pointer;animation:ntm .25s ease-out;background:#15803d}.nt.gagal{background:#b91c1c}.nt.info{background:#1d4ed8}.nt.muat{background:#374151}@keyframes ntm{from{opacity:0;translate:30px 0}}@media(prefers-reduced-motion:reduce){.nt{animation:none}}</style>`);
+/* ===== Antrean temuan untuk verifikator ===== */
+let tmF="m",log=[],logAda=true,logAkhir=null;
+const semuaTemuan=()=>rows.map(x=>{const k=kategori(x),B=k==="ok"?[]:bandingkan(x).filter(beda),lain=k==="ok"?[]:selisih(x),T=k==="ok"?[]:tugas(x);return{x,k,B,lain,T}});
+const pesanOtomatis=a=>[...a.B.map(b=>`${b[0]} ${a.x.periode} tidak cocok: menurut BKU ${rp(b[1])}, menurut ${b[3].toLowerCase()} ${rp(b[2])}.`),...(a.B.length?[]:a.lain),...a.T.filter(t=>t[0]==="k").map(t=>t[1])].join("\n");
+function kartuTemuan(a){const{x,k,B,lain,T}=a,ix=j=>(x.berkas||[]).findIndex(b=>b.j===j),kunci=x.npsn+"|"+x.urut,h=hasilV(x);
+return`<article class="tm ${k}"><header><div><b>${esc(nama(x.npsn))}</b><small>${esc(x.periode)} · ${h.l}</small></div><span class="vx-tanda ${k}">${KAT[k][1]} ${KAT[k][0]}</span></header>
+${B.length?`<div class="tm-geser"><table><tr><th>Yang tidak cocok<th>Menurut BKU<th>Menurut bukti<th>Selisih<th></tr>${B.map(b=>{const i=ix(b[4]);return`<tr><td><b>${b[0]}</b><br><small>${b[3]}</small><td>${rp(b[1])}<td>${rp(b[2])}<td class="tm-s">${rp(Math.abs(b[1]-b[2]))}<td>${i>=0?`<button class="b" data-tm="bukti" data-tk="${kunci}" data-i="${i}">👁 Bukti</button>`:"<small>Tanpa berkas</small>"}</tr>`}).join("")}</table></div>`:lain.length?`<ul class="tm-m">${lain.map(t=>`<li>${esc(t)}`).join("")}</ul>`:""}
+${k!=="ok"&&T.some(t=>t[0]==="k")?`<div class="tm-kurang">${T.filter(t=>t[0]==="k").map(t=>`<span>${esc(t[1])}</span>`).join("")}</div>`:""}
+<footer>${k==="s"?`<button class="b p" data-tm="ok" data-tk="${kunci}">✓ Setujui</button>`:""}${k==="m"||k==="k"?`<button class="b tm-r" data-tm="revisi" data-tk="${kunci}">↩ Minta perbaikan</button>`:""}${ix("bku")>=0?`<button class="b" data-tm="bukti" data-tk="${kunci}" data-i="${ix("bku")}">📄 BKU asli</button>`:""}<button class="b" data-tm="detail" data-tk="${kunci}">Periksa rinci</button></footer></article>`}
+function paneTemuan(){const S=semuaTemuan(),n=k=>S.filter(a=>a.k===k).length,L=S.filter(a=>a.k===tmF).sort((a,b)=>a.x.urut-b.x.urut||a.x.npsn.localeCompare(b.x.npsn));
+return`<div class="tm-pilih">${[["m","✕ Tidak cocok"],["k","… Belum lengkap"],["s","✓ Siap disetujui"],["ok","✓✓ Disetujui"]].map(([k,l])=>`<button class="${k} ${tmF===k?"on":""}" data-tmf="${k}"><b>${n(k)}</b>${l}</button>`).join("")}</div>
+${L.length?L.map(kartuTemuan).join(""):`<p class="tm-kosong">${tmF==="m"?"🎉 Tidak ada angka yang berselisih.":"Tidak ada laporan di kelompok ini."}</p>`}
+<details class="tm-log" ${log.length?"open":""}><summary>🔔 Aktivitas operator terbaru</summary>${!logAda?'<p>Jalankan aktivitas-schema.sql di Supabase untuk mengaktifkan.</p>':log.length?log.map(l=>`<p><b>${esc(nama(l.npsn))}</b> · ${esc(l.periode)}: ${esc(l.apa)} <small>${new Date(l.waktu).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}</small></p>`).join(""):"<p>Belum ada aktivitas.</p>"}</details>`}
+async function muatLog(){if(!admin||!cloud||!user)return;const r=await cloud.from("lpj_aktivitas").select("*").order("id",{ascending:false}).limit(15);logAda=!r.error;const L=r.data||[];
+const baru=logAkhir===null?[]:L.filter(l=>l.id>logAkhir);logAkhir=L.length?L[0].id:0;log=L;
+if(baru.length){baru.slice(0,3).forEach(l=>beri("🔔 "+nama(l.npsn)+" · "+l.periode+": "+l.apa,"info"));await muat()}else if(sec.classList.contains("on")&&tabA==="temuan")gambar()}
+tabA="temuan";
+const gTm=gambar;
+gambar=()=>{gTm();if(!admin)return;const nav=sec.querySelector(".ds-nav");if(!nav)return;const n=semuaTemuan().filter(a=>a.k==="m").length;
+nav.insertAdjacentHTML("afterbegin",`<button class="${tabA==="temuan"?"on":""}" data-ta="temuan">🔎 Temuan${n?` (${n})`:""}</button>`);nav.insertAdjacentHTML("afterend",pane("temuan",tabA,paneTemuan()));
+if(logAkhir===null){logAkhir=undefined;muatLog().catch(()=>{})}};
+setInterval(()=>{if(sec.classList.contains("on")&&!document.hidden&&typeof logAkhir==="number")muatLog().catch(()=>{})},60000);
+sec.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t||!admin)return;const d=t.dataset;
+if(d.tmf){tmF=d.tmf;gambar();return}if(!d.tm)return;const[npsnX,u]=d.tk.split("|"),x=rows.find(a=>a.npsn===npsnX&&a.urut===+u);if(!x)return;
+if(d.tm==="bukti"){const w=window.open("","_blank"),r=await cloud.storage.from("lpj-bukti").createSignedUrl(x.berkas[+d.i].p,300);if(r.error){if(w)w.close();alert(r.error.message)}else if(w)w.location.href=r.data.signedUrl;else location.assign(r.data.signedUrl);return}
+if(d.tm==="detail"){tabA="verif";vM="tw";vN=x.npsn;vT=twDari(x.urut);vB=x.urut;gambar();sec.scrollIntoView();return}
+let catatan="";if(d.tm==="revisi"){catatan=prompt("Pesan untuk operator (sudah diisi otomatis, boleh diubah):",pesanOtomatis(semuaTemuan().find(a=>a.x===x)).replace(/\n/g," "));if(catatan===null)return;if(!catatan.trim()){alert("Pesan tidak boleh kosong.");return}}
+t.disabled=true;const r=await cloud.from("lpj_verif").upsert({npsn:x.npsn,periode:x.periode,status:d.tm,catatan:catatan.trim(),sidik:sidikV(x),waktu:new Date().toISOString()});
+if(r.error)beri("✕ "+r.error.message,"gagal");else beri((d.tm==="ok"?"✓ Disetujui: ":"↩ Perbaikan dikirim: ")+nama(x.npsn)+" "+x.periode);await muat()});
+document.head.insertAdjacentHTML("beforeend",`<style>.tm-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}.tm-pilih button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:2px solid var(--line);border-radius:16px;padding:12px;text-align:left;font-weight:700}.tm-pilih b{display:block;font-size:28px}.tm-pilih .m b{color:#dc2626}.tm-pilih .k b{color:#d97706}.tm-pilih .s b,.tm-pilih .ok b{color:#16a34a}.tm-pilih button.on{border-color:#7c3aed;background:rgba(124,58,237,.1)}
+.tm{border:1px solid var(--line);border-left:7px solid #22c55e;border-radius:16px;padding:14px 16px;margin:12px 0}.tm.m{border-left-color:#dc2626}.tm.k{border-left-color:#f5b301}.tm header,.tm footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tm header{justify-content:space-between}.tm header b{display:block;font-size:17px}.tm footer{margin-top:10px}.tm-geser{overflow-x:auto;margin-top:8px}#t7 .tm table{width:100%}#t7 .tm td{vertical-align:middle;white-space:nowrap}#t7 .tm .tm-s{background:#fee2e2;color:#991b1b;font-weight:800;font-size:15px}
+.tm-kurang{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tm-kurang span{background:#fef3c7;color:#854d0e;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:600}#t7 .tm-r{border:2px solid #dc2626;color:#dc2626}.tm-kosong{text-align:center;padding:26px;border:1px dashed var(--line);border-radius:16px;font-weight:600}.tm-log p{margin:8px 0;font-size:13px}.tm-log small{opacity:.7}</style>`);
 })();
 </script>
 <style>
