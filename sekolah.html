@@ -174,7 +174,8 @@ if(t.id==="rpw"){const p=prompt("Sandi baru (minimal 6 karakter)");if(!p)return;
 if(t.dataset.r&&confirm("Reset sandi "+nama(t.dataset.r)+" ke NPSN?")){const r=await cloud.rpc("lpj_reset_sandi",{p_npsn:t.dataset.r});alert(r.error?r.error.message:r.data?"Sandi direset ke NPSN":"Sekolah ini belum pernah masuk")}}
 /* ===== Rekon Plus: pencocokan saldo, kelengkapan, peringatan ===== */
 const BLN="Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split(" ");
-const JENIS={koran:"Rekening koran",modal:"Invoice/BAST modal",foto:"Foto belanja modal",pajak:"Bukti setor pajak",siplah:"Rekap SIPLah",ba:"BA & SPTJM bertanda tangan"};
+const JENIS={koran:"Rekening koran",modal:"Invoice/BAST modal",foto:"Foto belanja modal",pajak:"Bukti setor pajak"};
+Object.defineProperties(JENIS,{siplah:{value:"Rekap SIPLah"},ba:{value:"BA & SPTJM"}});/* label berkas lama, tidak tampil sebagai kotak unggah */
 const urutLalu=u=>u%100===1?u-89:u-1,rp=n=>"Rp"+f(n);
 function cek(x){const r=rekap(x.tx),lalu=rows.find(y=>y.npsn===x.npsn&&y.urut===urutLalu(x.urut)),L=[];
 const c=(n,a,b,an,bn)=>L.push({n,a,b,an,bn,ok:a==null||b==null?null:Math.round(a-b)===0});
@@ -192,7 +193,7 @@ const daftarCek=x=>`<ul class="rp-cek">${cek(x).map(c=>`<li class="${c.ok===fals
 /* kelengkapan setahun: [judul, bulan wajib, sudah ada] */
 function lengkap(n){const th=tahunRekon(),now=new Date(),N=th<now.getFullYear()?12:now.getMonth()+1;
 const R=rows.filter(x=>x.npsn===n&&Math.floor(x.urut/100)===th),semua=[...Array(N)].map((_,i)=>i+1),bl=x=>x.urut%100,ada=j=>R.filter(x=>(x.berkas||[]).some(b=>b.j===j)).map(bl),perlu=k=>R.filter(x=>rekap(x.tx)[k]>0).map(bl);
-return[["BKU",semua,R.map(bl)],["Rek. koran",semua,ada("koran")],["Bukti modal",perlu("modal"),ada("modal")],["Foto modal",perlu("modal"),ada("foto")],["Setor pajak",perlu("pungut"),ada("pajak")],["SIPLah",semua,ada("siplah")],["BA & SPTJM",semua,ada("ba")]].map(([j,w,a])=>{const kurang=w.filter(b=>!a.includes(b)),s=!w.length?(R.length?"na":"m"):!kurang.length?"h":kurang.length===w.length?"m":"k";return{j,w,kurang,s}})}
+return[["BKU",semua,R.map(bl)],["Rek. koran",semua,ada("koran")],["Bukti modal",perlu("modal"),ada("modal")],["Foto modal",perlu("modal"),ada("foto")],["Setor pajak",perlu("pungut"),ada("pajak")]].map(([j,w,a])=>{const kurang=w.filter(b=>!a.includes(b)),s=!w.length?(R.length?"na":"m"):!kurang.length?"h":kurang.length===w.length?"m":"k";return{j,w,kurang,s}})}
 const pil=c=>`<span class="rp-pil ${c.s}" title="${c.kurang.map(b=>BLN[b-1]).join(", ")}">${c.s==="na"?"–":c.s==="m"&&!c.w.length?"✕":c.w.length-c.kurang.length+"/"+c.w.length}</span>`;
 const rentang=a=>a.length>3?`${a.length} bulan (${BLN[a[0]-1]}–${BLN[a[a.length-1]-1]})`:a.map(b=>BLN[b-1]).join(", ");
 let saring="semua",cari="",sudah="";
@@ -205,7 +206,7 @@ w.document.write(`<!doctype html><meta charset="utf-8"><title>Berita Acara</titl
 const lama=gambar;
 gambar=()=>{if(!admin){lama();const x=rows[pilih],d=sec.querySelector("details");if(!npsn()||!x||!d)return;d.open=true;d.querySelector("summary").textContent="Cocokkan saldo dan unggah bukti";
 d.insertAdjacentHTML("beforebegin",`<h3>Pencocokan angka ${esc(x.periode)}</h3>${daftarCek(x)}<p><button class="b p" data-ba="${pilih}">Cetak BA, register kas & SPTJM</button></p>`);
-d.insertAdjacentHTML("beforeend",["foto","pajak","siplah","ba"].map(j=>`<p>${JENIS[j]}: <input type="file" multiple accept=".pdf,image/*" data-j="${j}"></p>`).join(""));peringatan();return}
+d.insertAdjacentHTML("beforeend",["foto","pajak"].map(j=>`<p>${JENIS[j]}: <input type="file" multiple accept=".pdf,image/*" data-j="${j}"></p>`).join(""));peringatan();return}
 const S=SK.map(s=>{const R=rows.map((x,i)=>({x,i})).filter(a=>a.x.npsn===s[0]),k=lengkap(s[0]),bad=R.filter(a=>selisih(a.x).length);return{s,R,k,bad,st:!R.length?"belum":bad.length?"salah":k.some(c=>c.s==="m"||c.s==="k")?"kurang":"beres"}});
 const n=t=>S.filter(a=>a.st===t).length,tampil=S.filter(a=>(saring==="semua"||a.st===saring)&&a.s.join(" ").toLowerCase().includes(cari.toLowerCase()));
 const label={salah:"Angka tidak cocok",kurang:"Berkas kurang",beres:"Lengkap & cocok",belum:"Belum unggah"};
@@ -254,7 +255,7 @@ const ada=(x,j)=>(x.berkas||[]).filter(b=>b.j===j);
 function tugas(x){const r=rekap(x.tx),a=[];cek(x).forEach((c,i)=>{if(c.ok===false)a.push(["m",`${c.n}: selisih ${rp(c.a-c.b)}. ${TIPS[i]}`,"cocok"])});
 if(selisih(x).length&&!a.length)a.push(["m",selisih(x).join("; "),"cocok"]);
 if(x.rk==null||x.fisik==null)a.push(["k","Isi saldo rekening koran dan kas tunai.","cocok"]);
-[["koran",1],["modal",r.modal],["foto",r.modal],["pajak",r.pungut],["ba",1]].forEach(([j,p])=>{if(p&&!ada(x,j).length)a.push(["k","Unggah "+JENIS[j]+".","unggah"])});return a}
+[["koran",1],["modal",r.modal],["foto",r.modal],["pajak",r.pungut]].forEach(([j,p])=>{if(p&&!ada(x,j).length)a.push(["k","Unggah "+JENIS[j]+".","unggah"])});return a}
 const nilaiBulan=x=>{if(!x)return"na";const t=tugas(x);return t.some(a=>a[0]==="m")?"m":t.length?"k":"h"};
 const tab=(L,on,attr)=>`<div class="ds-nav">${L.map(([k,l])=>`<button class="${k===on?"on":""}" data-${attr}="${k}">${l}</button>`).join("")}</div>`;
 const pane=(k,on,h)=>`<div data-pane="${k}" ${k===on?"":"hidden"}>${h}</div>`;
