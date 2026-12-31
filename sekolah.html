@@ -77,7 +77,7 @@ async function bacaBKU(lib,data){
    const tgl=col(0,80).join('').match(/\d\d-\d\d-\d{4}/);if(!tgl)return;
    const u=col(235,590).join(' '),rek=col(128,190).join(''),bk=col(190,235).join('');
    const g=/(Terima|Setor) (PPh|PPN|SSPD|PB)/.test(u)&&!/BOSP/.test(u)?(/Terima/.test(u)?'Pajak Pungut':'Pajak Setor'):/Tarik Tunai/.test(u)?'Tarik Tunai':/Pergeseran/.test(u)?'Pergeseran':/Saldo/.test(u)?'Saldo Awal':/Terima Dana/.test(u)?'Dana BOSP':/Bunga/.test(u)?'Bunga Bank':/^5\.2/.test(rek)?'Belanja Modal':/^5\.1/.test(rek)?'Belanja Barang Jasa':'Lainnya';
-   T.push({tgl:tgl[0],rek,bk,u,m:num[0],k:num[1],s:num[2],g});
+   T.push({keg:col(80,128).join(''),tgl:tgl[0],rek,bk,u,m:num[0],k:num[1],s:num[2],g});
   });
  }
  const c=(re)=>(head.match(re)||[])[1];
@@ -359,6 +359,48 @@ const gB=gambar;
 gambar=()=>{gB();if(admin)sec.querySelectorAll("button[data-k]").forEach(b=>{b.textContent="Lihat BKU";b.insertAdjacentHTML("afterend",` <button class="b" data-ub="${b.dataset.k}">Unduh BKU</button>`)});
 else{const s=sec.querySelector(".ds-status"),x=rows[pilih],b=bkuAsli(x);if(s&&x)s.insertAdjacentHTML("afterend",b?`<p>File BKU Anda: <b>${esc(b.n)}</b> <button class="b p" data-asli="lihat">Lihat BKU</button> <button class="b" data-asli="unduh">Unduh</button></p>`:`<p class="rp-warn">File BKU asli bulan ini belum tersimpan. Unggah ulang di menu 2.</p>`)}};
 sec.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;if(t.dataset.asli)bukaBKU(rows[pilih],t.dataset.asli==="unduh");if(t.dataset.ub)bukaBKU(rows[+sec.querySelector(`[data-bln="${t.dataset.ub}"]`).value],true)});
+/* ===== Slip penarikan vs tarik tunai BKU ===== */
+JENIS.slip="Slip penarikan tunai";
+const tarikBKU=x=>x.tx.filter(t=>t.g==="Tarik Tunai").reduce((a,t)=>a+Number(t.k),0);
+const slipTotal=x=>{const L=ada(x,"slip");return L.length&&L.every(b=>b.t!=null)?L.reduce((a,b)=>a+Number(b.t),0):null};
+const cekDasar=cek;cek=x=>{const L=cekDasar(x),a=slipTotal(x),b=tarikBKU(x);if(b>0||a!=null)L.push({n:"Slip penarikan = tarik tunai di BKU",a,b,an:"Slip",bn:"BKU",ok:a==null?null:Math.round(a-b)===0});return L};
+TIPS[6]="Cek nominal di slip dan tarik tunai di BKU. Unggah semua slip bulan ini.";
+const selisihDasar=selisih;selisih=x=>{const a=selisihDasar(x),s=slipTotal(x);if(s!=null&&Math.round(s-tarikBKU(x))!==0)a.push("Slip penarikan "+rp(s)+" tidak sama dengan tarik tunai BKU "+rp(tarikBKU(x)));return a};
+const tugasSlip=tugas;tugas=x=>{const a=tugasSlip(x);if(tarikBKU(x)>0&&slipTotal(x)==null)a.push(["k","Unggah slip penarikan dan pastikan nominalnya.","unggah"]);return a};
+async function nominalSlip(file){try{const teks=/pdf$/i.test(file.name)?await teksPdf(file):await ocr(file),n=(teks.match(/\d{1,3}(?:[.,]\d{3})+/g)||[]).map(s=>+s.replace(/[.,]/g,""));return n.length?Math.max(...n):""}catch(e){return""}}
+const buktiDasar=bukti;
+bukti=async(files,j)=>{if(j!=="slip")return buktiDasar(files,j);const x=rows[pilih],L=[...(x.berkas||[])],s=cloud.storage.from("lpj-bukti");
+for(const g of files){if(g.size>5e6){alert(g.name+": maksimal 5 MB");continue}const p=`${x.npsn}/${x.urut}/slip-${Date.now()}.${(g.name.split(".").pop()||"pdf").replace(/\W/g,"")}`,u=await s.upload(p,g);if(u.error){alert(g.name+": "+u.error.message);continue}
+const baca=await nominalSlip(g),isi=prompt("Nominal penarikan pada slip "+g.name+" (cek dengan slip aslinya):",baca),t=Number(String(isi||"").replace(/\D/g,""));L.push({j,p,n:g.name,...(t>0?{t}:{})})}
+const r=await simpan(x,L);if(r.error){alert(r.error.message);return}x.berkas=L;
+/* tunai habis dan slip cocok: tidak ada uang yang perlu dihitung */
+if(x.fisik==null&&slipTotal(x)===tarikBKU(x)&&rekap(x.tx).kas===0){const q=await cloud.from("lpj_rekon").update({fisik:0}).eq("npsn",x.npsn).eq("periode",x.periode);if(q.error)alert(q.error.message)}await muat()};
+const susunDasar=susun;
+susun=(n,p)=>{const d=susunDasar(n,p);if(!n)return d;const th=tahunRekon(),kol=p===4?[0,1,2,3].map(bulanTW):bulanTW(p).map(b=>[b]);kol.push(bulanTW(p));
+const baris=(judul,fn)=>[judul,...kol.map(bln=>{const R=bln.map(b=>rows.find(x=>x.npsn===n&&x.urut===th*100+b));return R.every(Boolean)?fn(R):null})],jml=(R,fn)=>{const v=R.map(fn);return v.includes(null)?null:v.reduce((a,b)=>a+b,0)},z=R=>R[R.length-1];
+d.B.splice(d.B.length-1,0,baris("Tarik tunai menurut BKU",R=>jml(R,tarikBKU)),baris("Tarik tunai menurut slip",R=>jml(R,x=>tarikBKU(x)===0&&!ada(x,"slip").length?0:slipTotal(x))),baris("Selisih bank akhir (mutasi − BKU)",R=>z(R).rk==null?null:+z(R).rk-rekap(z(R).tx).bank),baris("Tunai belum dibelanjakan",R=>rekap(z(R).tx).kas));return d};
+/* ===== K7: Rekapitulasi Realisasi Penggunaan Dana BOSP ===== */
+const K7_SNP=["Standar Kompetensi Lulusan","Pengembangan Standar Isi","Standar Proses","Standar Tenaga Kependidikan","Standar Sarana dan Prasarana","Standar Pengelolaan","Pengembangan Standar Pembiayaan","Standar Penilaian Pendidikan"];
+const K7_KOMP=["Penerimaan Murid Baru","Pengembangan Perpustakaan","Pembelajaran dan Ekstrakurikuler","Asesmen / Evaluasi Pembelajaran","Administrasi Kegiatan Sekolah","Pengembangan Profesi Pendidik dan Tendik","Langganan Daya dan Jasa","Pemeliharaan Sarana dan Prasarana","Alat Multi Media Pembelajaran","Peningkatan Kompetensi Keahlian","Dukungan Keterserapan Lulusan","Pembayaran Honor"];
+const K7_P=[["Tahap 1",[1,2,3,4,5,6],"01 Januari s/d 30 Juni"],["Tahap 2",[7,8,9,10,11,12],"01 Juli s/d 31 Desember"],["Tahunan",[1,2,3,4,5,6,7,8,9,10,11,12],"01 Januari s/d 31 Desember"]];
+/* kode kegiatan: standar.komponen.kegiatan; data lama dibaca ulang dari PDF asli */
+async function txKegiatan(x){if(x.tx.some(t=>t.keg))return x.tx;const b=bkuAsli(x);if(!b)return x.tx;
+const r=await cloud.storage.from("lpj-bukti").download(b.p);if(r.error)return x.tx;pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+return(await bacaBKU(pdfjsLib,new Uint8Array(await r.data.arrayBuffer()))).T}
+async function k7(n,p){const w=window.open("","_blank");if(!w){alert("Izinkan pop-up untuk situs ini.");return}w.document.write("Menyusun K7…");
+try{const th=tahunRekon(),[nm,bln,rentangTgl]=K7_P[p],R=bln.map(b=>rows.find(x=>x.npsn===n&&x.urut===th*100+b)),A=R.filter(Boolean),kurang=bln.filter((b,i)=>!R[i]);
+const M=K7_SNP.map(()=>Array(12).fill(0)),lepas=[];let total=0,terima=0,bunga=0;
+for(const x of A){const r=rekap(x.tx);terima+=r.dana;bunga+=r.bunga;for(const t of await txKegiatan(x)){if(!/^Belanja|^Lainnya/.test(t.g))continue;const v=Number(t.k);if(!v)continue;total+=v;
+const m=String(t.keg||"").match(/^0?([1-8])\.(\d{1,2})\./),k=m?+m[2]:0;if(k>=1&&k<=12)M[m[1]-1][k-1]+=v;else lepas.push([x.periode,t.bk,t.u,v])}}
+const awal=R[0]?rekap(R[0].tx).awal:null,z=R[R.length-1],akhir=z?rekap(z.tx).akhir:null,buku=A.reduce((a,x)=>{const r=rekap(x.tx);return a+r.barjas+r.modal},0),peta=total-lepas.reduce((a,l)=>a+l[3],0);
+const catatan=[...(kurang.length?["BELUM FINAL, BKU belum diunggah: "+kurang.map(b=>BLN[b-1]).join(", ")]:[]),...(lepas.length?["Ada "+rp(total-peta)+" belanja yang kode kegiatannya tidak terbaca, belum masuk tabel."]:[]),...(total!==buku?["Jumlah transaksi "+rp(total)+" berbeda dengan belanja di rekon "+rp(buku)+"."]:[])];
+const jk=K7_KOMP.map((_,j)=>M.reduce((a,b)=>a+b[j],0)),sel=v=>`<td class="n">${f(v)}`,H=["No","Standar Nasional Pendidikan",...K7_KOMP,"Jumlah"],B=M.map((b,i)=>[i+1,K7_SNP[i],...b,b.reduce((a,v)=>a+v,0)]),J=["","JUMLAH",...jk,peta],ring=[["Saldo periode sebelumnya",awal],["Total penerimaan dana BOSP periode ini",terima],...(bunga?[["Bunga bank bersih",bunga]]:[]),["Total penggunaan dana BOSP periode ini",total],["Akhir saldo BOSP periode ini",akhir]];
+const judul=`Rekapitulasi Realisasi Penggunaan Dana BOSP ${nm} Tahun ${th}`,id=`${nama(n)} · NPSN ${n} · Periode ${rentangTgl} ${th}`;
+w.document.open();w.document.write(`<!doctype html><meta charset="utf-8"><title>K7 ${esc(nama(n))}</title><style>body{font:11px Arial;margin:14px}h2,p.id{text-align:center}table{border-collapse:collapse;width:100%}th,td{border:1px solid #000;padding:3px}.n{text-align:right;white-space:nowrap}.w{color:#b00;font-weight:700}.x td{border:0}@page{size:A4 landscape;margin:8mm}@media print{button{display:none}body{margin:0;font-size:8px}}</style><button onclick="print()">Cetak / simpan PDF</button> <button id="xl">Unduh Excel</button><h2>${judul.toUpperCase()}</h2><p class="id">${esc(id)}<br>Sumber Dana: BOS Reguler</p>${catatan.map(c=>`<p class="w">${esc(c)}</p>`).join("")}<table><tr>${H.map(h=>`<th>${h}`).join("")}</tr>${B.map(b=>`<tr><td>${b[0]}<td>${b[1]}${b.slice(2).map(sel).join("")}</tr>`).join("")}<tr><td colspan="2"><b>JUMLAH</b>${J.slice(2).map(sel).join("")}</tr></table><table class="x" style="width:auto;margin-top:10px">${ring.map(a=>`<tr><td>${a[0]}<td>: ${a[1]==null?"belum ada data":rp(a[1])}</tr>`).join("")}</table>${lepas.length?`<h3>Belum terpetakan</h3><table>${lepas.map(l=>`<tr><td>${esc(l[0])}<td>${esc(l[1])}<td>${esc(l[2])}${sel(l[3])}</tr>`).join("")}</table>`:""}<table class="x" style="margin-top:28px"><tr><td>Menyetujui,<br>Kepala Sekolah<br><br><br><br>(..............................)<br>NIP.<td><br>Bendahara / Penanggung Jawab Kegiatan<br><br><br><br>(..............................)<br>NIP.</tr></table>`);w.document.close();
+w.document.getElementById("xl").onclick=()=>{const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([[judul],[id],...catatan.map(c=>[c]),[],H,...B,J,[],...ring]);for(const k in ws)if(k[0]!=="!"&&ws[k].t==="n"&&ws[k].v>12)ws[k].z="#,##0";ws["!cols"]=H.map((_,i)=>({wch:i===0?6:i===1?36:16}));XLSX.utils.book_append_sheet(wb,ws,"K7");XLSX.writeFile(wb,`K7 ${nm} ${th} ${nama(n)}.xlsx`)}}catch(e){w.close();alert("K7 gagal disusun: "+(e.message||e))}}
+const gK=gambar;
+gambar=()=>{gK();const p=sec.querySelector(".rp-tw");if(p)p.insertAdjacentHTML("beforeend",`<b>K7 realisasi (format ARKAS)</b>${K7_P.map((a,i)=>`<button class="b" data-k7="${i}">K7 ${a[0]}</button>`).join("")}`)};
+sec.addEventListener("click",e=>{const t=e.target.closest("[data-k7]");if(!t)return;const n=admin?sTW:npsn();if(!n){alert("Pilih dulu nama sekolah di kotak Rekon triwulan & tahunan.");return}k7(n,+t.dataset.k7)});
 })();
 </script><script>
 const $=i=>document.getElementById(i),LIST=[["70011946", "SDIT ISP KARAWANG"], ["20236688", "SDN PASIRTALAGA I"], ["20236689", "SDN PASIRTALAGA II"], ["20236690", "SDN PASIRTALAGA III"], ["70050376", "SDI AHLIYA AFIEFAH"], ["20236991", "SDN TALAGAMULYA"], ["20236027", "SDN CARIUMULYA I"], ["20253136", "SDN CARIUMULYA II"], ["20241487", "SDN CARIUMULYA III"], ["20236094", "SDN CILEWO I"], ["20236095", "SDN CILEWO II"], ["20236096", "SDN CILEWO III"], ["20236502", "SDN LINGGARSARI I"], ["20236503", "SDN LINGGARSARI II"], ["20234970", "SDN PULOSARI"], ["20236146", "SDN CIWULAN I"], ["20236147", "SDN CIWULAN II"], ["20236273", "SDN KALIJAYA I"], ["20236274", "SDN KALIJAYA II"], ["20236025", "SDN CADASKERTAJAYA I"], ["20236026", "SDN CADASKERTAJAYA II"], ["20236265", "SDN KALIBUAYA I"], ["20236266", "SDN KALIBUAYA II"], ["69734344", "SDIT AL-GHIFARI"], ["69883612", "SDIT AL-KIFAH"], ["20236992", "SDN TALAGASARI I"], ["20236993", "SDN TALAGASARI II"], ["20236994", "SDN TALAGASARI III"], ["20236995", "SDN TALAGASARI IV"], ["70001425", "SDIT INSAN HARAPAN"], ["20236679", "SDN PASIRMUKTI I"], ["20236675", "SDN PASIRKAMUNING I"], ["20236676", "SDN PASIRKAMUNING II"], ["20236677", "SDN PASIRKAMUNING III"], ["20236275", "SDN KALISARI I"], ["20236276", "SDN KALISARI II"], ["20236277", "SDN KALISARI III"]];
