@@ -1141,6 +1141,53 @@ gambar=()=>{sebelum();if(!admin&&!npsn())return;const h=`<div class="rp-tw"><b>R
 sec.addEventListener("change",e=>{if(e.target.id==="tw-p")pTW=+e.target.value;if(e.target.id==="tw-s")sTW=e.target.value});
 sec.addEventListener("click",e=>{const t=e.target.closest("[data-tw]");if(!t)return;const n=admin?sTW:npsn();if(t.dataset.tw==="excel")excelRekon(n,pTW);else tampilRekon(n,t.dataset.tw==="tahun"?4:pTW)});
 document.head.insertAdjacentHTML("beforeend","<style>.rp-tw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px}.rp-tw>b{flex-basis:100%}</style>");
+/* ===== Dasbor sekolah & admin ===== */
+let tabS="ringkas",tabA="dasbor";
+const WARNA={h:"Beres",k:"Belum lengkap",m:"Perlu diperbaiki",na:"Belum unggah"};
+const TIPS=["Pastikan BKU bulan lalu sudah versi terakhir, lalu unggah ulang.","Unduh ulang BKU dari ARKAS, lalu unggah lagi.","Unduh ulang BKU dari ARKAS, lalu unggah lagi.","Cek angka rekening koran dan transaksi yang belum tercatat di bank.","Hitung ulang uang tunai dan cek kuitansi yang belum dicatat.","Setor pajaknya, atau catat setorannya di ARKAS."];
+const ada=(x,j)=>(x.berkas||[]).filter(b=>b.j===j);
+function tugas(x){const r=rekap(x.tx),a=[];cek(x).forEach((c,i)=>{if(c.ok===false)a.push(["m",`${c.n}: selisih ${rp(c.a-c.b)}. ${TIPS[i]}`,"cocok"])});
+if(selisih(x).length&&!a.length)a.push(["m",selisih(x).join("; "),"cocok"]);
+if(x.rk==null||x.fisik==null)a.push(["k","Isi saldo rekening koran dan kas tunai.","cocok"]);
+[["koran",1],["modal",r.modal],["foto",r.modal],["pajak",r.pungut],["ba",1]].forEach(([j,p])=>{if(p&&!ada(x,j).length)a.push(["k","Unggah "+JENIS[j]+".","unggah"])});return a}
+const nilaiBulan=x=>{if(!x)return"na";const t=tugas(x);return t.some(a=>a[0]==="m")?"m":t.length?"k":"h"};
+const tab=(L,on,attr)=>`<div class="ds-nav">${L.map(([k,l])=>`<button class="${k===on?"on":""}" data-${attr}="${k}">${l}</button>`).join("")}</div>`;
+const pane=(k,on,h)=>`<div data-pane="${k}" ${k===on?"":"hidden"}>${h}</div>`;
+const bkuBox=`<label class="ds-drop"><b>Unggah BKU (PDF dari ARKAS)</b><span>Boleh beberapa bulan sekaligus</span><input type="file" id="rfi" accept=".pdf" multiple></label>`;
+function sekolah(){const n=npsn(),th=tahunRekon(),kepala=`<div class="rp-hero"><h2>${esc(nama(n))}</h2><p>NPSN ${n} · Dasbor rekon ${th}</p><button class="b" id="rpw">Ganti sandi</button></div>`;
+if(!rows.length){sec.innerHTML=kepala+`<h3>Mulai dari sini</h3>${bkuBox}`;return}
+pilih=Math.min(Math.max(pilih,0),rows.length-1);const x=rows[pilih],r=rekap(x.tx),T=tugas(x),s=nilaiBulan(x);
+const strip=BLN.map((b,i)=>{const k=rows.findIndex(y=>y.urut===th*100+i+1),w=nilaiBulan(rows[k]);return`<button class="ds-bln ${w} ${k===pilih?"on":""}" ${k<0?"disabled":`data-bl="${k}"`}><b>${b}</b><small>${w==="na"?"Belum":w==="h"?"✓ Beres":w==="m"?"✕ Perbaiki":"… Lengkapi"}</small></button>`}).join("");
+const kotak=Object.keys(JENIS).map(j=>{const L=(x.berkas||[]).map((b,k)=>({b,k})).filter(a=>a.b.j===j);return`<div class="ds-up ${L.length?"h":""}"><b>${JENIS[j]}</b><small>${L.length?"✓ "+L.length+" berkas":"Belum ada"}</small>${L.map(({b,k})=>`<div class="ds-file"><button class="b" data-b="${pilih}:${k}">${esc(b.n)}</button><button class="b d" data-h="${k}">Hapus</button></div>`).join("")}<input type="file" data-j="${j}" accept=".pdf,image/*" multiple aria-label="Unggah ${JENIS[j]}"></div>`}).join("");
+sec.innerHTML=kepala+`<div class="ds-strip">${strip}</div><div class="ds-status ${s}"><b>${esc(x.periode)}: ${WARNA[s]}</b><span>${T.length?T.length+" hal perlu Anda kerjakan":"Semua angka cocok dan berkas lengkap"}</span></div>
+${tab([["ringkas","1. Ringkasan"],["unggah","2. Unggah berkas"],["cocok","3. Cocokkan saldo"],["laporan","4. Cetak & rincian"]],tabS,"ts")}
+${pane("ringkas",tabS,kartu([["Saldo akhir BKU",r.akhir],["Uang di bank",r.bank],["Uang tunai",r.kas],["Total belanja",r.barjas+r.modal]])+`<h3>Yang harus dikerjakan</h3>${T.length?T.map(t=>`<button class="ds-todo ${t[0]}" data-ts="${t[2]}">${t[0]==="m"?"✕":"…"} ${esc(t[1])} <span>Buka ›</span></button>`).join(""):"<p>Tidak ada. Terima kasih.</p>"}`)}
+${pane("unggah",tabS,bkuBox+`<h3>Bukti pendukung ${esc(x.periode)}</h3><div class="ds-grid">${kotak}</div>`)}
+${pane("cocok",tabS,`<div class="ds-form"><label>Saldo rekening koran<input type="number" id="rrk" value="${x.rk??""}"><small>Menurut BKU: ${rp(r.bank)}</small></label><label>Uang tunai hasil hitung<input type="number" id="rfk" value="${x.fisik??""}"><small>Menurut BKU: ${rp(r.kas)}</small></label><button class="b p" id="rok">Simpan & cocokkan</button></div>${daftarCek(x)}`)}
+${pane("laporan",tabS,`<p><button class="b p" data-ba="${pilih}">Cetak BA, register kas & SPTJM</button> <button class="b" data-x="${pilih}">Unduh Excel bulan ini</button></p><div class="rp-tw"><b>Rekon triwulan & tahunan</b><select id="tw-p" aria-label="Periode">${TW.map((t,i)=>`<option value="${i}" ${i===pTW?"selected":""}>${t}</option>`).join("")}</select><button class="b p" data-tw="lihat">Tampilkan</button><button class="b" data-tw="excel">Excel</button><button class="b p" data-tw="tahun">Hasil seluruh rekon ${th}</button></div><details><summary>Rincian transaksi ${esc(x.periode)}</summary>${kartu(ringkas(x))}${bagian(x.tx).map(tabel).join("")}</details>`)}`}
+const bar=(label,bagi,total)=>`<div class="ds-bar"><span>${label}</span><i>${bagi.map(([w,n])=>n?`<em class="${w}" style="width:${n/total*100}%" title="${WARNA[w]}: ${n}">${n}</em>`:"").join("")}</i></div>`;
+function dasborAdmin(){const th=tahunRekon(),N=SK.length,kode={"Cocok":"h","Perlu perbaikan":"m","Belum unggah":"na"};
+const perTW=[0,1,2,3].map(i=>{const c={h:0,k:0,m:0,na:0};SK.forEach(s=>c[kode[gabung(s[0],bulanTW(i)).status]||"k"]++);return bar(TW[i],Object.entries(c),N)}).join("");
+const perBln=BLN.map((b,i)=>{const R=rows.filter(x=>x.urut===th*100+i+1);return bar(b,[["h",R.length],["na",N-R.length]],N)}).join("");
+const salahL=rows.map((x,i)=>({x,i})).filter(a=>selisih(a.x).length);
+return`<p class="ds-leg">${Object.entries(WARNA).map(([k,v])=>`<em class="${k}"></em>${v}`).join(" ")}</p><h3>Status rekon per triwulan (jumlah sekolah)</h3>${perTW}<h3>Perlu ditindaklanjuti (${salahL.length})</h3>${salahL.length?salahL.map(a=>`<button class="ds-todo m" data-lihat="${a.i}">✕ ${esc(nama(a.x.npsn))} · ${esc(a.x.periode)}: ${selisih(a.x).map(esc).join("; ")} <span>Buka ›</span></button>`).join(""):"<p>Tidak ada angka yang berselisih.</p>"}<details><summary>Pengiriman BKU per bulan</summary>${perBln}</details>`}
+const gTW=gambar;
+gambar=()=>{if(!admin){if(!npsn())return gTW();sekolah();peringatan();return}
+gTW();const hero=sec.querySelector(".rp-hero");if(!hero)return;const sisa=[...sec.children].filter(e=>e!==hero&&e.tagName!=="DIALOG"),lap=sec.querySelector(".rp-tw");
+hero.insertAdjacentHTML("afterend",tab([["dasbor","Dasbor"],["sekolah","Daftar sekolah"],["laporan","Laporan"]],tabA,"ta")+pane("dasbor",tabA,dasborAdmin())+pane("sekolah",tabA,"")+pane("laporan",tabA,""));
+const ps=sec.querySelector('[data-pane="sekolah"]');sisa.forEach(e=>{if(e!==lap)ps.appendChild(e)});if(lap)sec.querySelector('[data-pane="laporan"]').appendChild(lap)};
+sec.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;if(d.ts){tabS=d.ts;gambar()}if(d.ta){tabA=d.ta;gambar()}if(d.bl){pilih=+d.bl;gambar()}if(d.lihat)lihat(rows[+d.lihat])});
+document.head.insertAdjacentHTML("beforeend",`<style>.ds-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin:14px 0}
+.ds-bln,.ds-todo,.ds-nav button{font:inherit;color:inherit;background:transparent;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:8px}.ds-bln small{display:block;font-size:11px}.ds-bln:disabled{opacity:.45}.ds-bln.on{outline:3px solid var(--ac)}
+.ds-bln.h,.ds-status.h,.ds-up.h,.ds-todo.h{border-bottom:5px solid #188038}.ds-bln.k,.ds-status.k,.ds-todo.k{border-bottom:5px solid #fbbc04}.ds-bln.m,.ds-status.m,.ds-todo.m{border-bottom:5px solid #d93025}
+.ds-status{border:1px solid var(--line);border-radius:14px;padding:14px 16px}.ds-status b{display:block;font-size:20px}
+.ds-nav{display:flex;gap:6px;overflow-x:auto;margin:14px 0;border-bottom:2px solid var(--line);padding-bottom:8px}.ds-nav button{white-space:nowrap;font-weight:600}.ds-nav button.on{background:var(--ac);color:#fff}
+.ds-todo{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;margin-bottom:8px;padding:12px}.ds-todo span{white-space:nowrap;color:var(--ac)}
+.ds-drop{display:block;border:2px dashed var(--ac);border-radius:16px;padding:22px;text-align:center}.ds-drop b,.ds-drop span{display:block;margin-bottom:8px}
+.ds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.ds-up{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}.ds-up input{width:100%;box-sizing:border-box}.ds-file{display:flex;gap:6px}.ds-file button:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ds-form{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.ds-form label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:210px;font-weight:600}
+.ds-bar{display:flex;align-items:center;gap:10px;margin:6px 0}.ds-bar>span{width:100px;flex:none}.ds-bar i{flex:1;display:flex;height:24px;border-radius:8px;overflow:hidden}.ds-bar em{font-style:normal;font-size:12px;text-align:center;line-height:24px}
+em.h{background:#188038;color:#fff}em.k{background:#fbbc04;color:#222}em.m{background:#d93025;color:#fff}em.na{background:#9aa0a6;color:#222}.ds-leg em{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 8px}</style>`);
 })();
 </script>
 <style>
