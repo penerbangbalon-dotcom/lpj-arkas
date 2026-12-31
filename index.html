@@ -1000,9 +1000,11 @@ const ringkas=x=>{const r=rekap(x.tx);return[["Saldo awal",r.awal],["Penerimaan 
 const bagian=T=>[["A. Transaksi non tunai (BNU)",T.filter(t=>t.bk.startsWith("BNU"))],["B. Transaksi tunai (BPU)",T.filter(t=>t.bk.startsWith("BPU"))],["C. Belanja modal (rincian dari A dan B)",T.filter(t=>t.g==="Belanja Modal")],["D. Penerimaan, pajak, dan mutasi lain",T.filter(t=>!/^(BNU|BPU)/.test(t.bk))]];
 const jml=(L,k)=>L.reduce((a,t)=>a+Number(t[k]),0);
 const tabel=([judul,L])=>`<h3>${judul}</h3>`+(L.length?`<div style="overflow-x:auto"><table style="width:100%;font-size:13px"><tr><th style="width:1%">Tanggal<th style="width:1%">No. bukti<th style="width:100%">Uraian<th>Penerimaan<th>Pengeluaran</tr>${L.map(t=>`<tr><td style="white-space:nowrap">${esc(t.tgl)}<td>${esc(t.bk)}<td>${esc(t.u)}<td align="right">${f(t.m)}<td align="right">${f(t.k)}</tr>`).join("")}<tr><td colspan="3"><b>Jumlah</b><td align="right"><b>${f(jml(L,"m"))}</b><td align="right"><b>${f(jml(L,"k"))}</b></tr></table></div>`:"<p>Tidak ada transaksi.</p>");
+/* ambil semua baris bertahap: Supabase membatasi jumlah baris per permintaan */
+async function semuaBaris(tabel,urutan){const data=[];for(;;){let q=cloud.from(tabel).select("*");for(const k of urutan)q=q.order(k);const r=await q.range(data.length,data.length+999);if(r.error)return r;if(!r.data.length)return{data,error:null};data.push(...r.data)}}
 async function muat(){if(!cloud||!user){sec.innerHTML='<h2>Rekon BOSP</h2><p class="note">Masuk dengan NPSN dulu untuk memakai rekon.</p>';return}
 const a=await cloud.from("lpj_admin").select("user_id");admin=!!(a.data&&a.data.length);
-const q=await cloud.from("lpj_rekon").select("*").order("urut");if(q.error){sec.innerHTML='<p class="note">Gagal memuat: '+esc(q.error.message)+'. Sudah menjalankan rekon-schema.sql?</p>';return}rows=q.data;gambar()}
+const q=await semuaBaris("lpj_rekon",["urut","npsn"]);if(q.error){sec.innerHTML='<p class="note">Gagal memuat: '+esc(q.error.message)+'. Sudah menjalankan rekon-schema.sql?</p>';return}rows=q.data;gambar()}
 function pilihBulan(n){const L=rows.map((x,i)=>[x,i]).filter(a=>a[0].npsn===n);if(!L.length)return"Belum unggah";
 return`<select data-bln="${n}" aria-label="Pilih bulan">${L.map(([x,i],k)=>`<option value="${i}" ${k===L.length-1?"selected":""}>${esc(x.periode)}: ${status(x)}</option>`).join("")}</select> <button class="b" data-v="${n}">Rekon</button> <button class="b" data-k="${n}">BKU</button> <button class="b" data-u="${n}">Excel</button>`}
 function lihat(x){const w=window.open("","_blank");if(!w){alert("Tab baru diblokir peramban. Izinkan pop-up untuk situs ini.");return}
@@ -1318,7 +1320,7 @@ let verif=[],verifSiap=true,vN="",vU=0;
 const sidikV=x=>JSON.stringify([x.tx.map(t=>[t.tgl,t.bk,Number(t.m),Number(t.k),Number(t.s)]),x.rk==null?null:+x.rk,x.fisik==null?null:+x.fisik,(x.berkas||[]).map(b=>[b.p,b.t??null]).sort()]);
 function hasilV(x){const v=verif.find(a=>a.npsn===x.npsn&&a.periode===x.periode);if(!v)return{k:"k",l:"Menunggu verifikasi",c:""};if(v.sidik!==sidikV(x))return{k:"k",l:"Data berubah, verifikasi ulang",c:v.catatan};return v.status==="ok"?{k:"h",l:"Disetujui admin",c:v.catatan}:{k:"m",l:"Perlu perbaikan",c:v.catatan}}
 const muatDasar=muat;
-muat=async()=>{await muatDasar();if(!cloud||!user)return;const q=await cloud.from("lpj_verif").select("*");verifSiap=!q.error;verif=q.data||[];gambar()};
+muat=async()=>{await muatDasar();if(!cloud||!user)return;const q=await semuaBaris("lpj_verif",["npsn","periode"]);verifSiap=!q.error;verif=q.data||[];gambar()};
 let vF="semua",vB=0;
 const KAT={m:["Ada angka berbeda","✕"],k:["Belum lengkap","…"],s:["Siap disetujui","✓"],ok:["Disetujui","✓✓"],na:["Belum unggah","–"]};
 function bandingkan(x){const r=rekap(x.tx),l=rows.find(y=>y.npsn===x.npsn&&y.urut===urutLalu(x.urut)),inv=ada(x,"modal"),tm=inv.length&&inv.every(b=>b.t!=null)?inv.reduce((a,b)=>a+Number(b.t),0):null,tb=tarikBKU(x);
@@ -1412,6 +1414,27 @@ const el=i=>w.document.getElementById(i);
 el("fp").onchange=e=>{kode=e.target.value;isi()};el("ft").onchange=e=>{thPilih=+e.target.value;isi();gambar()};el("fr").onchange=e=>{rinci=e.target.checked;isi()};
 if(!n){el("fa").onchange=e=>{semuaSek=e.target.checked;isi()};el("fq").oninput=e=>{q=e.target.value.toLowerCase();isi()}}
 el("xl").onclick=()=>{const H=["NPSN","Sekolah","Bulan",...KOL,"Asal angka koran","Hasil","Verifikasi","Keterangan"],B=tampil().flatMap(a=>[...a.B.map(b=>[a.s[0],a.s[1],b.bln,...b.v,b.sumber,b.st,b.ver,b.ket]),...(d.banyak>1?[[a.s[0],a.s[1],"JUMLAH",...a.total,"",a.st,"",""]]:[])]),wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([[d.judul],[],H,...B]);for(const k in ws)if(k[0]!=="!"&&ws[k].t==="n")ws[k].z="#,##0";ws["!cols"]=H.map((h,i)=>({wch:i===1?30:h==="Keterangan"?70:17}));XLSX.utils.book_append_sheet(wb,ws,"Rekap");XLSX.writeFile(wb,d.judul+(n?" "+n:"")+".xlsx")}};
+/* ===== Menu Laporan admin: rekap rekon & unggahan berkas ===== */
+let lapS="";
+const BK=[["bku","BKU"],["koran","Rek. koran"],["modal","Invoice/BAST"],["foto","Foto modal"],["pajak","Setor pajak"],["slip","Slip tarik"],["siplah","SIPLah"],["ba","BA & SPTJM"],["k7","K7"]];
+function wajib(x,j){const r=rekap(x.tx);if(j==="modal"||j==="foto")return r.modal>0;if(j==="pajak")return r.pungut>0;if(j==="slip")return tarikBKU(x)>0;if(j==="k7")return x.urut%100%6===0;return true}
+/* 1 = ada, 0 = wajib tapi belum ada, null = tidak wajib */
+function isiBerkas(x,j){const n=ada(x,j).length;if(n)return n;if(j==="k7"&&rows.some(y=>y.npsn===x.npsn&&k7Baris(y).some(b=>b.d.dari<=x.urut&&x.urut<=b.d.sampai)))return 1;return wajib(x,j)?0:null}
+function laporanBerkas(n){const w=window.open("","_blank");if(!w){alert("Tab baru diblokir peramban. Izinkan pop-up untuk situs ini.");return}
+const th=tahunRekon(),akhir=Math.max(1,...rows.filter(x=>Math.floor(x.urut/100)===th).map(x=>x.urut%100));let kode=n?"y":"t"+Math.floor((akhir-1)/3),H,B,judul;
+const teks=v=>v==null?"–":v?"✓ "+v:"✕ Belum";
+function isi(){const P=PER.find(p=>p[0]===kode);judul=`Laporan Unggahan Berkas ${P[1]} ${th}`;H=["NPSN","Sekolah","Bulan",...BK.map(b=>b[1]),"Kelengkapan"];let lengkapN=0,total=0;
+B=SK.filter(s=>!n||s[0]===n).flatMap(s=>P[2].map(b=>{total++;const x=rows.find(y=>y.npsn===s[0]&&y.urut===th*100+b);if(!x)return[s[0],s[1],BLN[b-1],...BK.map((_,i)=>i?null:0),"Belum unggah"];const v=BK.map(k=>isiBerkas(x,k[0])),kurang=v.filter(c=>c===0).length;if(!kurang)lengkapN++;return[s[0],s[1],BLN[b-1],...v,kurang?"Kurang "+kurang+" jenis":"Lengkap"]}));
+w.document.getElementById("jd").textContent=judul;w.document.getElementById("info").textContent=`${n?nama(n):"Seluruh sekolah"} · ${lengkapN} dari ${total} laporan bulanan lengkap. ✓ = ada (angka = jumlah berkas), ✕ = wajib tapi belum ada, – = tidak wajib.`;
+let lalu="";w.document.getElementById("tb").innerHTML=`<thead><tr><th>Sekolah${H.slice(2).map(h=>`<th>${h}`).join("")}</tr></thead><tbody>`+B.map(b=>{const baru=b[0]!==lalu;lalu=b[0];return`<tr class="${baru?"awal":""}"><td>${baru?`<b>${esc(b[1])}</b><br><small>${b[0]}</small>`:""}<td>${b[2]}${b.slice(3,-1).map(v=>`<td class="c ${v===0?"x":v?"v":""}">${teks(v)}`).join("")}<td>${b[b.length-1]}</tr>`}).join("")+"</tbody>"}
+w.document.write(`<!doctype html><meta charset="utf-8"><title>Laporan Unggahan Berkas</title><style>body{font:12px Arial;margin:14px;color:#111;background:#fff}button,select{font:inherit;padding:6px 10px}.alat{display:flex;gap:8px;align-items:center;flex-wrap:wrap}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:5px;vertical-align:top}th{background:#e8edfb;position:sticky;top:0}.awal td{border-top:2px solid #333}.c{text-align:center;white-space:nowrap}.v{background:#dff3e4}.x{background:#f8d0cc;font-weight:700}@page{size:A4 landscape;margin:8mm}@media print{.alat{display:none}body{margin:0;font-size:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}th{position:static}td,th{padding:2px}}</style><div class="alat"><label>Periode <select id="fp">${PER.map(p=>`<option value="${p[0]}" ${p[0]===kode?"selected":""}>${p[1]}</option>`).join("")}</select></label><button onclick="print()">Cetak / simpan PDF</button><button id="xl">Unduh Excel</button></div><h2 id="jd"></h2><p id="info"></p><table id="tb"></table>`);w.document.close();isi();
+w.document.getElementById("fp").onchange=e=>{kode=e.target.value;isi()};
+w.document.getElementById("xl").onclick=()=>{const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([[judul],[],H,...B.map(b=>[...b.slice(0,3),...b.slice(3,-1).map(teks),b[b.length-1]])]);ws["!cols"]=H.map((_,i)=>({wch:i===1?30:14}));XLSX.utils.book_append_sheet(wb,ws,"Berkas");XLSX.writeFile(wb,judul+(n?" "+n:"")+".xlsx")}}
+const gL=gambar;
+gambar=()=>{gL();if(!admin)return;const p=sec.querySelector('[data-pane="laporan"]');if(!p)return;
+p.insertAdjacentHTML("afterbegin",`<div class="rp-tw"><b>Pilih sekolah untuk laporan</b><select id="lap-s" aria-label="Sekolah laporan"><option value="">Seluruh sekolah</option>${SK.map(s=>`<option value="${s[0]}" ${s[0]===lapS?"selected":""}>${esc(s[1])}</option>`).join("")}</select></div><div class="ds-grid"><div class="ds-up"><b>1. Laporan rekap rekon</b><small>Angka per bulan, triwulan, semester, atau tahunan.</small><button class="b p" data-lap="rekon">Buka rekap rekon</button></div><div class="ds-up"><b>2. Laporan unggahan berkas</b><small>Berkas yang sudah dan belum diunggah operator.</small><button class="b p" data-lap="berkas">Buka laporan berkas</button></div></div>`)};
+sec.addEventListener("change",e=>{if(e.target.id==="lap-s")lapS=e.target.value});
+sec.addEventListener("click",e=>{const t=e.target.closest("[data-lap]");if(!t)return;if(t.dataset.lap==="rekon")pratinjau(lapS);else laporanBerkas(lapS)});
 })();
 </script>
 <style>
