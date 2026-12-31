@@ -1539,6 +1539,22 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 .mk-kosong{border:1px dashed var(--line);border-radius:16px;padding:14px}.mk-kosong summary{cursor:pointer;font-weight:700}.mk-kosong div{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.mk-kosong span{border:1px solid var(--line);border-radius:99px;padding:4px 11px;font-size:12px}
 .um-k{display:flex;gap:12px;align-items:center;min-width:0}.um-k b{display:block;overflow-wrap:anywhere}.um-av{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:21px;background:rgba(124,58,237,.18)}.um-aksi{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
 @media (prefers-reduced-motion:reduce){.mk,.um{animation:none;transition:none}}</style>`);
+/* ===== Laporan admin: rekon triwulan sejajar dengan pilihan sekolah ===== */
+const gA=gambar;
+gambar=()=>{gA();if(!admin)return;const p=sec.querySelector('[data-pane="laporan"]'),pilihan=p&&p.querySelector("#lap-s"),per=p&&p.querySelector("#tw-p");if(!pilihan||!per)return;
+const atas=pilihan.closest(".rp-tw"),bawah=per.closest(".rp-tw");if(atas===bawah)return;
+sTW=lapS;bawah.querySelector("#tw-s")?.remove();bawah.querySelector("b")?.remove();
+atas.classList.add("lap-atas");atas.querySelector("b").textContent="Pilih sekolah & periode laporan";
+[...bawah.children].forEach(e=>atas.appendChild(e));bawah.remove();
+const L=atas.querySelector('[data-tw="lihat"]'),E=atas.querySelector('[data-tw="excel"]'),S=atas.querySelector('[data-tw="tahun"]');
+if(L)L.textContent="🔍 Tampilkan";if(E)E.textContent="⬇️ Unduh Excel";if(S)S.textContent="📊 Hasil seluruh rekon "+tahunRekon()};
+sec.addEventListener("change",e=>{if(e.target.id==="lap-s")sTW=e.target.value});
+document.head.insertAdjacentHTML("beforeend",`<style>
+#t7 .lap-atas{border:2px solid #7c3aed;background:rgba(124,58,237,.07);border-radius:18px;padding:16px;gap:10px}#t7 .lap-atas>b{font-size:17px}
+#t7 .lap-atas select{min-height:48px;font-weight:600;border:2px solid #a78bfa;border-radius:12px}
+#t7 .lap-atas [data-tw]{min-height:48px;padding:10px 22px;font-size:15px;font-weight:800;border:0;border-radius:12px;color:#fff!important;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+#t7 .lap-atas [data-tw="lihat"]{background:#4f46e5!important}#t7 .lap-atas [data-tw="excel"]{background:#15803d!important}#t7 .lap-atas [data-tw="tahun"]{background:#c2410c!important}
+@media (max-width:600px){#t7 .lap-atas>select,#t7 .lap-atas>button{flex:1 1 100%}}</style>`);
 })();
 </script>
 <style>
