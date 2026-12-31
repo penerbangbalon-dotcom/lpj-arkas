@@ -44,7 +44,7 @@ header{font-weight:700;font-size:17px;padding:18px 20px}
 <div id="au"><input id="u" placeholder="NPSN"><input id="p" type="password" placeholder="Kata sandi"><button class="b" id="in">Masuk</button><p id="msg">Sandi awal = NPSN. Segera ganti setelah masuk.</p></div>
 <div id="w" hidden><button class="b d" id="out">Keluar</button><div><section class="tab" id="t0" hidden></section></div></div><nav id="nav" hidden></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script>
-const cloud=supabase.createClient("https://hmwxolzhyompiyvkcgdr.supabase.co","sb_publishable_aG37gV39CFwKdwPAQJL3Vw_bEaKdO5b");let user=null;
+const cloud=supabase.createClient("https://hmwxolzhyompiyvkcgdr.supabase.co","sb_publishable_aG37gV39CFwKdwPAQJL3Vw_bEaKdO5b",{auth:{storageKey:"lpj-sekolah"}});let user=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 </script><script>
 /* ===== Menu Rekon BOSP (tambahan, tidak mengubah menu lain) ===== */
@@ -97,7 +97,7 @@ const bagian=T=>[["A. Transaksi non tunai (BNU)",T.filter(t=>t.bk.startsWith("BN
 const jml=(L,k)=>L.reduce((a,t)=>a+Number(t[k]),0);
 const tabel=([judul,L])=>`<h3>${judul}</h3>`+(L.length?`<div style="overflow-x:auto"><table style="width:100%;font-size:13px"><tr><th style="width:1%">Tanggal<th style="width:1%">No. bukti<th style="width:100%">Uraian<th>Penerimaan<th>Pengeluaran</tr>${L.map(t=>`<tr><td style="white-space:nowrap">${esc(t.tgl)}<td>${esc(t.bk)}<td>${esc(t.u)}<td align="right">${f(t.m)}<td align="right">${f(t.k)}</tr>`).join("")}<tr><td colspan="3"><b>Jumlah</b><td align="right"><b>${f(jml(L,"m"))}</b><td align="right"><b>${f(jml(L,"k"))}</b></tr></table></div>`:"<p>Tidak ada transaksi.</p>");
 async function muat(){if(!cloud||!user){sec.innerHTML='<h2>Rekon BOSP</h2><p class="note">Masuk dengan NPSN dulu untuk memakai rekon.</p>';return}
-const a=await cloud.from("lpj_admin").select("user_id");admin=!!(a.data&&a.data.length);
+const a=await cloud.from("lpj_admin").select("user_id");admin=!!(a.data&&a.data.length);if(admin){admin=false;rows=[];sec.innerHTML='<p>Ini jendela sekolah. Akun admin memakai aplikasi admin. Tekan Keluar, lalu masuk dengan NPSN sekolah.</p>';return}
 const q=await cloud.from("lpj_rekon").select("*").order("urut");if(q.error){sec.innerHTML='<p class="note">Gagal memuat: '+esc(q.error.message)+'. Sudah menjalankan rekon-schema.sql?</p>';return}rows=q.data;const v=await cloud.from("lpj_verif").select("*");verifGagal=!!v.error;verifS=v.data||[];gambar();kabarVerif()}
 function pilihBulan(n){const L=rows.map((x,i)=>[x,i]).filter(a=>a[0].npsn===n);if(!L.length)return"Belum unggah";
 return`<select data-bln="${n}" aria-label="Pilih bulan">${L.map(([x,i],k)=>`<option value="${i}" ${k===L.length-1?"selected":""}>${esc(x.periode)}: ${status(x)}</option>`).join("")}</select> <button class="b" data-v="${n}">Rekon</button> <button class="b" data-k="${n}">BKU</button> <button class="b" data-u="${n}">Excel</button>`}
@@ -297,6 +297,15 @@ hero.insertAdjacentHTML("afterend",tab([["dasbor","Dasbor"],["sekolah","Daftar s
 const ps=sec.querySelector('[data-pane="sekolah"]');sisa.forEach(e=>{if(e!==lap)ps.appendChild(e)});if(lap)sec.querySelector('[data-pane="laporan"]').appendChild(lap)};
 sec.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;if(d.ts){tabS=d.ts;gambar()}if(d.ta){tabA=d.ta;gambar()}if(d.bl){pilih=+d.bl;gambar()}if(d.tri){twS=pTW=+d.tri;gambar()}if(d.cek)muat();if(d.lihat)lihat(rows[+d.lihat])});
 sec.addEventListener("change",e=>{if(e.target.id==="th-p")twS=null},true);
+var menuS="beranda";
+const menuAtas=()=>{const h=sec.querySelector(".rp-hero");if(h)h.insertAdjacentHTML("afterend",`<div class="ds-menu">${[["beranda","🏠 Beranda"],["kerja","📝 Laporan sekolah"]].map(([k,l])=>`<button class="b ${menuS===k?"p":""}" data-menu="${k}">${l}</button>`).join("")}</div>`)};
+const kerja=sekolah;
+sekolah=()=>{if(menuS!=="beranda"){kerja();menuAtas();return}
+const n=npsn(),th=tahunRekon(),baris=[0,1,2,3].map(i=>bulanTW(i).map((b,j)=>{const x=rows.find(y=>y.npsn===n&&y.urut===th*100+b),h=x&&hasilS(x);return`<tr>${j?"":`<th rowspan="3">${TW[i]}<br><button class="b" data-home="${i}">Buka</button> <button class="b p" data-lihat-tw="${i}">Pratinjau</button></th>`}<td>${BLN[b-1]}<td>${x?"✓ Sudah":"Belum"}<td>${x?(x.berkas||[]).length+" berkas":"-"}<td>${x?esc(status(x)):"-"}<td>${x?esc(h.l)+(h.c?"<br><small>Pesan admin: "+esc(h.c)+"</small>":""):"-"}</tr>`}).join("")).join("");
+sec.innerHTML=`<div class="rp-hero"><h2>${esc(nama(n))}</h2><p>NPSN ${n} · Hasil unggah dan rekon ${th}</p><button class="b" id="rpw">Ganti sandi</button></div><div style="overflow-x:auto"><table class="ds-home"><tr><th>Triwulan<th>Bulan<th>BKU<th>Bukti<th>Hasil rekon<th>Verifikasi admin</tr>${baris}</table></div><p><button class="b p" data-lihat-tw="4">Pratinjau hasil rekon setahun</button> <button class="b" data-cek="1">Cek status terbaru</button></p>`;menuAtas()};
+sec.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+if(d.menu){menuS=d.menu;gambar()}if(d.home){menuS="kerja";twS=pTW=+d.home;gambar()}if(d.lihatTw)tampilRekon(npsn(),+d.lihatTw)});
+document.head.insertAdjacentHTML("beforeend",`<style>.ds-menu{display:flex;gap:8px;margin:14px 0}.ds-home{width:100%;border-collapse:collapse}.ds-home td,.ds-home th{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}</style>`);
 document.head.insertAdjacentHTML("beforeend",`<style>.ds-tw{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}.ds-tw .on{outline:3px solid var(--ac)}.ds-tw small{display:block}#t7 .rp-hero select,#t7 .rp-hero option{color:#111827!important;-webkit-text-fill-color:#111827;background:#fff!important;min-width:96px;min-height:40px;padding:6px 10px;line-height:1.4}.ds-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin:14px 0}
 .ds-bln,.ds-todo,.ds-nav button{font:inherit;color:inherit;background:transparent;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:8px}.ds-bln small{display:block;font-size:11px}.ds-bln:disabled{opacity:.45}.ds-bln.on{outline:3px solid var(--ac)}
 .ds-bln.h,.ds-status.h,.ds-up.h,.ds-todo.h{border-bottom:5px solid #188038}.ds-bln.k,.ds-status.k,.ds-todo.k{border-bottom:5px solid #fbbc04}.ds-bln.m,.ds-status.m,.ds-todo.m{border-bottom:5px solid #d93025}
