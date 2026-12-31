@@ -91,7 +91,7 @@ if(r.bank+r.kas!==r.akhir)a.push("Bank + tunai tidak sama dengan saldo BKU");
 if(x.rk!=null&&+x.rk!==r.bank)a.push("Selisih bank (rekening koran − buku): Rp"+f(x.rk-r.bank));
 if(x.fisik!=null&&+x.fisik!==r.kas)a.push("Selisih kas tunai (hasil hitung − buku): Rp"+f(x.fisik-r.kas));const inv=(x.berkas||[]).filter(b=>b.j==="modal"),tot=inv.reduce((n,b)=>n+Number(b.t||0),0),md=x.periode?rekap(x.tx).modal:0;if(inv.length&&inv.every(b=>b.t)&&tot!==md)a.push("Total invoice Rp"+f(tot)+" tidak sama dengan belanja modal di BKU Rp"+f(md));return a}
 let daftar=(x,i,hapus)=>(x.berkas||[]).map((b,k)=>`<br><button class="b" data-b="${i}:${k}">${b.j==="koran"?"Rekening koran":"Invoice"}: ${esc(b.n)}</button>${hapus?` <button class="b d" data-h="${k}">Hapus</button>`:""}`).join("");
-const status=x=>selisih(x).length?"PERLU DICEK":x.rk!=null&&x.fisik!=null?"Sesuai":"Sesuai BKU";
+const status=x=>selisih(x).length?"PERLU DICEK":x.rk==null?"Belum diverifikasi bank":x.fisik==null?"Kas belum dihitung":"Cocok";
 const ringkas=x=>{const r=rekap(x.tx);return[["Saldo awal",r.awal],["Penerimaan dana BOSP",r.dana],["Bunga bank bersih",r.bunga],["Belanja barang dan jasa",r.barjas],["Belanja modal",r.modal],["Belanja non tunai (BNU)",r.bnu],["Belanja tunai (BPU)",r.bpu],["Pajak dipungut",r.pungut],["Pajak disetor",r.setor],["Saldo akhir BKU",r.akhir],["Saldo bank menurut buku",r.bank],["Saldo tunai menurut buku",r.kas]]};
 const bagian=T=>[["A. Transaksi non tunai (BNU)",T.filter(t=>t.bk.startsWith("BNU"))],["B. Transaksi tunai (BPU)",T.filter(t=>t.bk.startsWith("BPU"))],["C. Belanja modal (rincian dari A dan B)",T.filter(t=>t.g==="Belanja Modal")],["D. Penerimaan, pajak, dan mutasi lain",T.filter(t=>!/^(BNU|BPU)/.test(t.bk))]];
 const jml=(L,k)=>L.reduce((a,t)=>a+Number(t[k]),0);
@@ -105,7 +105,7 @@ function lihat(x){const w=window.open("","_blank");if(!w){alert("Tab baru diblok
 const s=selisih(x),judul=esc(nama(x.npsn)+" - "+x.periode),semua=["E. Buku Kas Umum lengkap",x.tx];
 w.document.write(`<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${judul}</title><style>${CETAK}</style>
 <button onclick="print()">Cetak / simpan PDF</button><h2>Rekonsiliasi Dana BOSP</h2><p><b>${esc(nama(x.npsn))}</b> · NPSN ${esc(x.npsn)} · ${esc(x.periode)}</p><p><b>${status(x)}</b><br>${s.map(esc).join("<br>")}</p>
-<table>${ringkas(x).map(a=>`<tr><td>${a[0]}<td align="right">${f(a[1])}</tr>`).join("")}</table>${[...bagian(x.tx),semua].map(tabel).join("")}<p>${daftar(x,0).replace(/<button[^>]*>/g,"").replace(/<\/button>/g,"")}</p>`);w.document.close()}
+<table>${ringkas(x).map(a=>`<tr><td>${a[0]}<td align="right">${f(a[1])}</tr>`).join("")}</table>${bagian(x.tx).map(tabel).join("")}<p>${daftar(x,0).replace(/<button[^>]*>/g,"").replace(/<\/button>/g,"")}</p>`);w.document.close()}
 const kartu=L=>`<div class="rk-grid">${L.map(a=>`<div class="rk-card"><small>${a[0]}</small><b>${f(a[1])}</b></div>`).join("")}</div>`;
 const CETAK="body{font:14px Arial;margin:16px;color:#000;background:#fff}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px}h3{margin:18px 0 6px}body{max-width:1000px;margin:16px auto;padding:0 12px}th:nth-child(3):not(:nth-last-child(1)){width:100%}td:not(:nth-child(3)),th{white-space:nowrap}table.bku th:nth-child(3){width:auto}table.bku th:nth-child(4){width:100%}table.bku td:nth-child(3){white-space:nowrap}table.bku td:nth-child(4){white-space:normal}@page{size:A4 portrait;margin:10mm}@media print{button{display:none}body{max-width:none;margin:0;padding:0;font-size:11px}}";
 function lihatBKU(x){const w=window.open("","_blank");if(!w){alert("Tab baru diblokir peramban. Izinkan pop-up untuk situs ini.");return}
@@ -124,7 +124,8 @@ async function unggah(files){for(const file of files){try{pdfjsLib.GlobalWorkerO
 const h=await bacaBKU(pdfjsLib,new Uint8Array(await file.arrayBuffer())),tx=h.T,id=h.npsn,per=h.periode.match(/^([A-Z]+) (\d{4})$/)||[];
 if(id!==npsn())throw new Error("NPSN di BKU ("+(id||"tidak terbaca")+") bukan NPSN sekolah ini");if(!tx.length||!per[1])throw new Error("BKU tidak terbaca");
 const bln=["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"].indexOf(per[1])+1;
-const r=await cloud.from("lpj_rekon").upsert({npsn:id,periode:per[1]+" "+per[2],urut:+per[2]*100+bln,tx,rk:null,fisik:null});if(r.error)throw r.error}catch(e){alert(file.name+": "+(e.message||e))}}muat()}
+const periode=per[1]+" "+per[2],urut=+per[2]*100+bln,sidik=T=>JSON.stringify(T.map(t=>[t.tgl,t.bk,t.u,Number(t.m),Number(t.k),Number(t.s)])),ex=rows.find(y=>y.npsn===id&&y.periode===periode),sama=ex&&sidik(ex.tx)===sidik(tx);
+const r=await cloud.from("lpj_rekon").upsert({npsn:id,periode,urut,tx,rk:sama?ex.rk:null,fisik:sama?ex.fisik:null});if(r.error)throw r.error;await simpanBKU(file,id,periode,urut)}catch(e){alert(file.name+": "+(e.message||e))}}muat()}
 function excel(list,nm){const wb=XLSX.utils.book_new(),add=(n,a,w)=>{const ws=XLSX.utils.aoa_to_sheet(a);for(const k in ws)if(k[0]!=="!"&&ws[k].t==="n")ws[k].z="#,##0";ws["!cols"]=(w||(a[0]&&a[0][0]==="Tanggal"?[12,18,10,60,15,15,15]:[34,18,18])).map(wch=>({wch}));XLSX.utils.book_append_sheet(wb,ws,n)};
 if(!list){add("Rekap",[["NPSN","Sekolah","Periode",...ringkas({tx:[]}).map(a=>a[0]),"Status","Keterangan"],...SK.flatMap(s=>{const L=rows.filter(x=>x.npsn===s[0]);return L.length?L.map(x=>[s[0],s[1],x.periode,...ringkas(x).map(a=>a[1]),status(x),selisih(x).join("; ")]):[[s[0],s[1],"-",...Array(ringkas({tx:[]}).length).fill(""),"Belum unggah"]]})])}
 else{const x=list,T=x.tx,H=["Tanggal","Kode Rekening","No Bukti","Uraian","Penerimaan","Pengeluaran","Saldo"];
@@ -186,10 +187,10 @@ c("Pajak dipungut = disetor",r.setor,r.pungut,"Disetor","Dipungut");return L}
 const salah=x=>cek(x).filter(c=>c.ok===false);
 const dasar=selisih;
 selisih=x=>{const a=dasar(x);const c=cek(x)[0];if(c.ok===false){const l=rows.find(y=>y.npsn===x.npsn&&y.urut===urutLalu(x.urut));a.push("Saldo awal "+rp(c.a)+" tidak sama dengan saldo akhir "+l.periode+" "+rp(c.b)+" (selisih "+rp(c.a-c.b)+")")}return a};
-daftar=(x,i,hapus)=>(x.berkas||[]).map((b,k)=>`<br><button class="b" data-b="${i}:${k}">${JENIS[b.j]||"Berkas"}: ${esc(b.n)}</button>${hapus?` <button class="b d" data-h="${k}">Hapus</button>`:""}`).join("");
+daftar=(x,i,hapus)=>(x.berkas||[]).map((b,k)=>`<br><button class="b" data-b="${i}:${k}">${b.j==="bku"?"BKU asli":JENIS[b.j]||"Berkas"}: ${esc(b.n)}</button>${hapus?` <button class="b d" data-h="${k}">Hapus</button>`:""}`).join("");
 const daftarCek=x=>`<ul class="rp-cek">${cek(x).map(c=>`<li class="${c.ok===false?"m":c.ok?"h":"k"}"><b>${c.ok===false?"✕":c.ok?"✓":"…"} ${c.n}</b><small>${c.ok===false?`${c.an} ${rp(c.a)} · ${c.bn} ${rp(c.b)} · selisih ${rp(c.a-c.b)}`:c.ok?"Cocok":"Belum ada data pembanding"}</small></li>`).join("")}</ul>`;
 /* kelengkapan setahun: [judul, bulan wajib, sudah ada] */
-function lengkap(n){const th=Math.floor(Math.max(0,...rows.map(x=>x.urut))/100)||new Date().getFullYear(),now=new Date(),N=th<now.getFullYear()?12:now.getMonth()+1;
+function lengkap(n){const th=tahunRekon(),now=new Date(),N=th<now.getFullYear()?12:now.getMonth()+1;
 const R=rows.filter(x=>x.npsn===n&&Math.floor(x.urut/100)===th),semua=[...Array(N)].map((_,i)=>i+1),bl=x=>x.urut%100,ada=j=>R.filter(x=>(x.berkas||[]).some(b=>b.j===j)).map(bl),perlu=k=>R.filter(x=>rekap(x.tx)[k]>0).map(bl);
 return[["BKU",semua,R.map(bl)],["Rek. koran",semua,ada("koran")],["Bukti modal",perlu("modal"),ada("modal")],["Foto modal",perlu("modal"),ada("foto")],["Setor pajak",perlu("pungut"),ada("pajak")],["SIPLah",semua,ada("siplah")],["BA & SPTJM",semua,ada("ba")]].map(([j,w,a])=>{const kurang=w.filter(b=>!a.includes(b)),s=!w.length?(R.length?"na":"m"):!kurang.length?"h":kurang.length===w.length?"m":"k";return{j,w,kurang,s}})}
 const pil=c=>`<span class="rp-pil ${c.s}" title="${c.kurang.map(b=>BLN[b-1]).join(", ")}">${c.s==="na"?"–":c.s==="m"&&!c.w.length?"✕":c.w.length-c.kurang.length+"/"+c.w.length}</span>`;
@@ -222,13 +223,13 @@ const gaya=document.createElement("style");gaya.textContent=`.rp-hero{background
 .rp-dlg{max-width:440px;width:90%;max-height:80vh;border:0;border-top:6px solid #d93025;border-radius:16px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}.rp-dlg::backdrop{background:rgba(0,0,0,.5)}`;document.head.appendChild(gaya);
 /* ===== Rekon triwulan & tahunan ===== */
 const TW=["Triwulan I","Triwulan II","Triwulan III","Triwulan IV","Tahunan"];
-const tahunRekon=()=>Math.floor(Math.max(0,...rows.map(x=>x.urut))/100)||new Date().getFullYear();
+let thPilih=0;const tahunRekon=()=>thPilih||Math.floor(Math.max(0,...rows.map(x=>x.urut))/100)||new Date().getFullYear();
 const bulanTW=i=>i===4?[1,2,3,4,5,6,7,8,9,10,11,12]:[1,2,3].map(b=>b+i*3);
 function gabung(n,bln){const th=tahunRekon(),R=bln.map(b=>rows.find(x=>x.npsn===n&&x.urut===th*100+b)),A=R.filter(Boolean),kurang=bln.filter((b,i)=>!R[i]),bad=A.filter(x=>selisih(x).length),z=A[A.length-1];
 const r=A.map(x=>rekap(x.tx)),J=k=>r.reduce((a,v)=>a+v[k],0),u=r[r.length-1];
 /* saldo awal hanya sah bila bulan pertama ada, saldo akhir bila bulan terakhir ada */
 const awal=R[0]?r[0].awal:null,akhir=R[R.length-1]?u.akhir:null,ada=v=>A.length?v:null;
-const status=!A.length?"Belum unggah":bad.length?"Perlu perbaikan":kurang.length?"Belum lengkap":z.rk==null?"Bank belum dicocokkan":"Cocok";
+const status=!A.length?"Belum unggah":bad.length?"Perlu perbaikan":kurang.length?"Belum lengkap":z.rk==null?"Belum diverifikasi bank":z.fisik==null?"Kas belum dihitung":"Cocok";
 return{A,kurang,bad,status,nilai:[awal,ada(J("dana")),ada(J("bunga")),ada(J("barjas")),ada(J("modal")),ada(J("bnu")),ada(J("bpu")),ada(J("pungut")),ada(J("setor")),akhir,akhir==null?null:u.bank,akhir==null?null:u.kas,akhir==null||z.rk==null?null:+z.rk]}}
 const URAI=["Saldo awal","Penerimaan dana BOSP","Bunga bank bersih","Belanja barang dan jasa","Belanja modal","Belanja non tunai (BNU)","Belanja tunai (BPU)","Pajak dipungut","Pajak disetor","Saldo akhir BKU","Saldo bank menurut buku","Saldo tunai menurut buku","Saldo rekening koran"];
 function susun(n,p){const judul=`Rekonsiliasi ${TW[p]} ${tahunRekon()}`;
@@ -299,7 +300,7 @@ const baris=(s,x)=>{const l=rows.find(y=>y.npsn===x.npsn&&y.urut===urutLalu(x.ur
 if(!l&&x.urut%100!==1)ket.push("BKU bulan lalu belum diunggah, saldo awal belum bisa dicek");
 return[s[0],s[1],x.periode,lalu,...ringkas(x).map(a=>a[1]),ket.length&&selisih(x).length?"PERLU DICEK":status(x),ket.join("; ")]};
 const B=SK.filter(s=>!n||s[0]===n).flatMap(s=>{if(n)return BLN.map((b,i)=>{const x=rows.find(y=>y.npsn===n&&y.urut===th*100+i+1);return x?baris(s,x):kosong(s,b+" "+th)});
-const L=rows.filter(x=>x.npsn===s[0]).sort((a,b)=>a.urut-b.urut);return L.length?L.map(x=>baris(s,x)):[kosong(s,"-")]});
+const L=rows.filter(x=>x.npsn===s[0]&&Math.floor(x.urut/100)===th).sort((a,b)=>a.urut-b.urut);return L.length?L.map(x=>baris(s,x)):[kosong(s,"-")]});
 return{judul:n?"Rekap Rekon Sekolah "+th:"Rekap Rekon Kecamatan Telagasari",sub:n?nama(n)+" · NPSN "+n:"Seluruh sekolah",H,B}}
 function pratinjau(n){const w=window.open("","_blank");if(!w){alert("Tab baru diblokir peramban. Izinkan pop-up untuk situs ini.");return}
 const d=dataRekap(n),ak=d.H.indexOf("Saldo awal"),sel=(v,i,b)=>{const beda=(i===3||i===ak)&&b[3]!=null&&b[3]!==b[ak];return`<td class="${typeof v==="number"?"n ":""}${beda?"beda":""}">${v==null?"–":typeof v==="number"?f(v):esc(v)}`};
@@ -319,12 +320,12 @@ return[s[0],s[1],NAMA_TW[i]+" "+th,l?rekap(l.tx).akhir:null,...g.nilai.slice(0,J
 return d};
 pratinjau=n=>{const w=window.open("","_blank");if(!w){alert("Tab baru diblokir peramban. Izinkan pop-up untuk situs ini.");return}
 const th=tahunRekon(),akhir=Math.max(0,...rows.filter(x=>(!n||x.npsn===n)&&Math.floor(x.urut/100)===th).map(x=>x.urut%100));
-let v=n||!akhir?"semua":"b"+(akhir-1),d;
+let v=n||!akhir?"semua":"b"+(akhir-1),d,q="",fs="",st="";
 const opsi=[["semua","Semua bulan"],...BLN.map((b,i)=>["b"+i,"Bulan "+b]),...NAMA_TW.map((t,i)=>["t"+i,t])];
-const tabel=()=>{d=dataRekap(n,v);const a=d.H.indexOf("Saldo awal");return`<tr>${d.H.map(h=>`<th>${h}`).join("")}</tr>`+d.B.map(b=>`<tr>${b.map((c,i)=>`<td class="${typeof c==="number"?"n ":""}${(i===3||i===a)&&b[3]!=null&&b[a]!=null&&b[3]!==b[a]?"beda":""}">${c==null?"–":typeof c==="number"?f(c):esc(c)}`).join("")}</tr>`).join("")};
-w.document.write(`<!doctype html><meta charset="utf-8"><title>Rekap Rekon</title><style>body{font:12px Arial;margin:14px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px;vertical-align:top}th{background:#eee;position:sticky;top:0}.n{text-align:right;white-space:nowrap}.beda{background:#f8d0cc;font-weight:700}td:last-child{min-width:220px}button,select{font:inherit;padding:6px 10px}@page{size:A4 landscape;margin:7mm}@media print{.alat{display:none}body{margin:0;font-size:7px;-webkit-print-color-adjust:exact;print-color-adjust:exact}td,th{padding:2px}th{position:static}td:last-child{min-width:110px}}</style><div class="alat"><label>Periode <select id="fp">${opsi.map(([k,l])=>`<option value="${k}" ${k===v?"selected":""}>${l}</option>`).join("")}</select></label> <button onclick="print()">Cetak / simpan PDF</button> <button id="xl">Unduh Excel</button></div><h2 id="jd"></h2><p><b>${esc(n?nama(n)+" · NPSN "+n:"Seluruh sekolah")}</b> · Kotak merah: saldo awal berbeda dengan saldo akhir sebelumnya.</p><table id="tb"></table>`);w.document.close();
+const tabel=()=>{d=dataRekap(n,v);const si=d.H.indexOf("Status");d.B=d.B.filter(b=>(!fs||b[0]===fs)&&(!st||b[si]===st)&&(b[0]+" "+b[1]+" "+b[2]).toLowerCase().includes(q));const a=d.H.indexOf("Saldo awal");return`<tr>${d.H.map(h=>`<th>${h}`).join("")}</tr>`+d.B.map(b=>`<tr>${b.map((c,i)=>`<td class="${typeof c==="number"?"n ":""}${((i===3||i===a)&&b[3]!=null&&b[a]!=null&&b[3]!==b[a])||(/^Selisih/.test(d.H[i])&&c)?"beda":""}">${c==null?"–":typeof c==="number"?f(c):esc(c)}`).join("")}</tr>`).join("")};
+w.document.write(`<!doctype html><meta charset="utf-8"><title>Rekap Rekon</title><style>body{font:12px Arial;margin:14px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px;vertical-align:top}th{background:#eee;position:sticky;top:0}.n{text-align:right;white-space:nowrap}.beda{background:#f8d0cc;font-weight:700}td:last-child{min-width:220px}button,select{font:inherit;padding:6px 10px}@page{size:A4 landscape;margin:7mm}@media print{.alat{display:none}body{margin:0;font-size:7px;-webkit-print-color-adjust:exact;print-color-adjust:exact}td,th{padding:2px}th{position:static}td:last-child{min-width:110px}}</style><div class="alat"><label>Periode <select id="fp">${opsi.map(([k,l])=>`<option value="${k}" ${k===v?"selected":""}>${l}</option>`).join("")}</select></label> <label>Tahun <select id="ft">${[...new Set([th,...rows.map(x=>Math.floor(x.urut/100))])].sort().map(t=>`<option ${t===th?"selected":""}>${t}</option>`).join("")}</select></label> ${n?"":`<select id="fs" aria-label="Sekolah"><option value="">Semua sekolah</option>${SK.map(s=>`<option value="${s[0]}">${esc(s[1])}</option>`).join("")}</select> `}<select id="st" aria-label="Status"><option value="">Semua status</option>${["Cocok","PERLU DICEK","Perlu perbaikan","Belum lengkap","Belum diverifikasi bank","Kas belum dihitung","Belum unggah"].map(t=>`<option>${t}</option>`).join("")}</select> <input id="fq" type="search" placeholder="Cari sekolah, NPSN, atau bulan" aria-label="Cari"> <button onclick="print()">Cetak / simpan PDF</button> <button id="xl">Unduh Excel</button></div><h2 id="jd"></h2><p><b>${esc(n?nama(n)+" · NPSN "+n:"Seluruh sekolah")}</b> · Kotak merah: saldo awal berbeda dengan saldo akhir sebelumnya.</p><table id="tb"></table>`);w.document.close();
 const el=i=>w.document.getElementById(i),isi=()=>{el("tb").innerHTML=tabel();el("jd").textContent=d.judul};isi();
-el("fp").onchange=e=>{v=e.target.value;isi()};
+el("fp").onchange=e=>{v=e.target.value;isi()};el("ft").onchange=e=>{thPilih=+e.target.value;isi();gambar()};el("st").onchange=e=>{st=e.target.value;isi()};el("fq").oninput=e=>{q=e.target.value.toLowerCase();isi()};if(!n)el("fs").onchange=e=>{fs=e.target.value;isi()};
 el("xl").onclick=()=>{const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([[d.judul],[d.sub],[],d.H,...d.B]);for(const k in ws)if(k[0]!=="!"&&ws[k].t==="n")ws[k].z="#,##0";ws["!cols"]=d.H.map((h,i)=>({wch:i===1?30:h==="Keterangan"?70:18}));ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:3,c:0},e:{r:3+d.B.length,c:d.H.length-1}})};XLSX.utils.book_append_sheet(wb,ws,"Rekap");XLSX.writeFile(wb,d.judul+(n?" "+n:"")+".xlsx")}};
 /* ===== Tunai (BPU) dan bank (BNU) dihitung dari BKU ===== */
 const gH=gambar;
@@ -334,6 +335,30 @@ const blok=(judul,L)=>`<div class="rp-tw"><b>${judul}</b><table style="width:100
 form.insertAdjacentHTML("beforebegin",`<div class="ds-grid">${blok("Tunai (BPU)",[["Sisa tunai bulan lalu",tunaiAwal],["Ditarik dari bank",tarik],["Dibayar tunai (BPU & pajak)",tunaiAwal+tarik-r.kas],["Saldo tunai",r.kas]])}${blok("Non tunai (BNU)",[["Saldo bank bulan lalu",bankAwal],["Dana masuk & bunga",masuk],["Ditarik tunai",tarik],["Dibayar non tunai (BNU) & lainnya",bankAwal+masuk-tarik-r.bank],["Saldo bank",r.bank]])}</div>${r.kas>0?`<p class="rk-badge w">Uang ditarik belum habis dibelanjakan: ${rp(r.kas)} harus ada sebagai tunai</p>`:""}${x.fisik==null?`<p><button class="b" data-sama="${pilih}">Uang tunai sudah saya hitung, sama dengan ${rp(r.kas)}</button></p>`:""}`)};
 sec.addEventListener("click",async e=>{const t=e.target.closest("[data-sama]");if(!t)return;const x=rows[+t.dataset.sama],v=rekap(x.tx).kas;if(!confirm("Pastikan uang tunai di bendahara sudah dihitung dan jumlahnya "+rp(v)+". Simpan?"))return;
 const q=await cloud.from("lpj_rekon").update({fisik:v}).eq("npsn",x.npsn).eq("periode",x.periode);if(q.error)alert(q.error.message);muat()});
+/* ===== Kolom bank & kas, pilihan tahun ===== */
+const dasarData=dataRekap;
+dataRekap=(n,v="semua")=>{const d=dasarData(n,v),th=tahunRekon(),at=d.H.length-2;
+d.H.splice(at,0,"Saldo rekening koran","Selisih bank","Kas hasil hitung","Selisih kas");
+d.B.forEach(b=>{const R=rows.filter(x=>x.npsn===b[0]&&Math.floor(x.urut/100)===th),x=v[0]==="t"?R.find(y=>y.urut%100===bulanTW(+v.slice(1))[2]):R.find(y=>y.periode===b[2]),r=x&&rekap(x.tx),rk=x&&x.rk!=null?+x.rk:null,fk=x&&x.fisik!=null?+x.fisik:null;
+b.splice(at,0,rk,rk==null?null:rk-r.bank,fk,fk==null?null:fk-r.kas)});return d};
+const gT=gambar;
+gambar=()=>{gT();const h=sec.querySelector(".rp-hero"),L=[...new Set([tahunRekon(),...rows.map(x=>Math.floor(x.urut/100))])].sort();if(h)h.insertAdjacentHTML("beforeend",` <label>Tahun <select id="th-p">${L.map(t=>`<option ${t===tahunRekon()?"selected":""}>${t}</option>`).join("")}</select></label>`)};
+sec.addEventListener("change",e=>{if(e.target.id!=="th-p")return;thPilih=+e.target.value;const k=rows.map(x=>Math.floor(x.urut/100)).lastIndexOf(thPilih);if(k>=0)pilih=k;gambar()});
+/* ===== BKU asli: file yang diunggah operator ===== */
+const bkuAsli=x=>x&&(x.berkas||[]).find(b=>b.j==="bku");
+async function simpanBKU(file,id,periode,urut){const p=`${id}/${urut}/bku-${Date.now()}.pdf`,s=cloud.storage.from("lpj-bukti"),u=await s.upload(p,file,{contentType:"application/pdf"});
+if(u.error)throw new Error("Angka BKU tersimpan, tetapi file PDF asli gagal disimpan: "+u.error.message);
+const x=rows.find(r=>r.npsn===id&&r.periode===periode),lama=bkuAsli(x),L=[...((x&&x.berkas)||[]).filter(b=>b.j!=="bku"),{j:"bku",p,n:file.name}],r=await simpan({npsn:id,periode},L);
+if(r.error){await s.remove([p]);throw r.error}if(x)x.berkas=L;if(lama)await s.remove([lama.p])}
+async function bukaBKU(x,unduh){const b=bkuAsli(x);if(!b){alert("File BKU asli "+(x?x.periode:"")+" belum tersimpan. Operator sekolah perlu mengunggah ulang BKU bulan ini.");return}
+const w=unduh?null:window.open("","_blank"),r=await cloud.storage.from("lpj-bukti").createSignedUrl(b.p,300,unduh?{download:b.n}:undefined);
+if(r.error){if(w)w.close();alert(r.error.message);return}if(w)w.location.href=r.data.signedUrl;else location.assign(r.data.signedUrl)}
+lihatBKU=x=>bukaBKU(x);
+const tugasDasar=tugas;tugas=x=>{const a=tugasDasar(x);if(!bkuAsli(x))a.push(["k","Unggah ulang BKU supaya file aslinya tersimpan.","unggah"]);return a};
+const gB=gambar;
+gambar=()=>{gB();if(admin)sec.querySelectorAll("button[data-k]").forEach(b=>{b.textContent="Lihat BKU";b.insertAdjacentHTML("afterend",` <button class="b" data-ub="${b.dataset.k}">Unduh BKU</button>`)});
+else{const s=sec.querySelector(".ds-status"),x=rows[pilih],b=bkuAsli(x);if(s&&x)s.insertAdjacentHTML("afterend",b?`<p>File BKU Anda: <b>${esc(b.n)}</b> <button class="b p" data-asli="lihat">Lihat BKU</button> <button class="b" data-asli="unduh">Unduh</button></p>`:`<p class="rp-warn">File BKU asli bulan ini belum tersimpan. Unggah ulang di menu 2.</p>`)}};
+sec.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;if(t.dataset.asli)bukaBKU(rows[pilih],t.dataset.asli==="unduh");if(t.dataset.ub)bukaBKU(rows[+sec.querySelector(`[data-bln="${t.dataset.ub}"]`).value],true)});
 })();
 </script><script>
 const $=i=>document.getElementById(i),LIST=[["70011946", "SDIT ISP KARAWANG"], ["20236688", "SDN PASIRTALAGA I"], ["20236689", "SDN PASIRTALAGA II"], ["20236690", "SDN PASIRTALAGA III"], ["70050376", "SDI AHLIYA AFIEFAH"], ["20236991", "SDN TALAGAMULYA"], ["20236027", "SDN CARIUMULYA I"], ["20253136", "SDN CARIUMULYA II"], ["20241487", "SDN CARIUMULYA III"], ["20236094", "SDN CILEWO I"], ["20236095", "SDN CILEWO II"], ["20236096", "SDN CILEWO III"], ["20236502", "SDN LINGGARSARI I"], ["20236503", "SDN LINGGARSARI II"], ["20234970", "SDN PULOSARI"], ["20236146", "SDN CIWULAN I"], ["20236147", "SDN CIWULAN II"], ["20236273", "SDN KALIJAYA I"], ["20236274", "SDN KALIJAYA II"], ["20236025", "SDN CADASKERTAJAYA I"], ["20236026", "SDN CADASKERTAJAYA II"], ["20236265", "SDN KALIBUAYA I"], ["20236266", "SDN KALIBUAYA II"], ["69734344", "SDIT AL-GHIFARI"], ["69883612", "SDIT AL-KIFAH"], ["20236992", "SDN TALAGASARI I"], ["20236993", "SDN TALAGASARI II"], ["20236994", "SDN TALAGASARI III"], ["20236995", "SDN TALAGASARI IV"], ["70001425", "SDIT INSAN HARAPAN"], ["20236679", "SDN PASIRMUKTI I"], ["20236675", "SDN PASIRKAMUNING I"], ["20236676", "SDN PASIRKAMUNING II"], ["20236677", "SDN PASIRKAMUNING III"], ["20236275", "SDN KALISARI I"], ["20236276", "SDN KALISARI II"], ["20236277", "SDN KALISARI III"]];
