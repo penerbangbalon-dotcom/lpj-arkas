@@ -147,11 +147,19 @@ async function teksPdf(file){const d=await pdfjsLib.getDocument({data:await file
 async function ocr(file){if(!window.Tesseract)await new Promise((ok,no)=>{const e=document.createElement("script");e.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";e.onload=ok;e.onerror=no;document.head.appendChild(e)});
 const w=await Tesseract.createWorker("eng");await w.setParameters({tessedit_pageseg_mode:"6"});let t="";
 if(/pdf$/i.test(file.name)){const d=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;for(let p=1;p<=d.numPages;p++){const g=await d.getPage(p),v=g.getViewport({scale:2.8}),c=document.createElement("canvas");c.width=v.width;c.height=v.height;await g.render({canvasContext:c.getContext("2d"),viewport:v}).promise;t+=(await w.recognize(c)).data.text+"\n"}}else t=(await w.recognize(file)).data.text;await w.terminate();return t}
-async function bukti(files,j){let saldo=null;const x=rows[pilih],L=[...(x.berkas||[])];for(const g of files){if(g.size>5e6){alert(g.name+": maksimal 5 MB");continue}
+async function bukti(files,j){const baca=[];const x=rows[pilih],L=[...(x.berkas||[])];for(const g of files){if(g.size>5e6){alert(g.name+": maksimal 5 MB");continue}
 const p=`${x.npsn}/${x.urut}/${j}-${Date.now()}.${(g.name.split(".").pop()||"pdf").replace(/\W/g,"")}`,r=await cloud.storage.from("lpj-bukti").upload(p,g);if(r.error){alert(g.name+": "+r.error.message);continue}const b={j,p,n:g.name};L.push(b);
-try{if(j==="koran"){alert("Tekan OK, lalu tunggu: mutasi sedang dibaca (bisa lebih dari satu menit).");const m=mutasi(await ocr(g)).filter(m=>m.bln<=x.urut);if(m.some(m=>m.bln===x.urut))saldo=m[m.length-1];else alert("Saldo periode ini tidak terbaca, ketik manual.")}
+try{if(j==="koran"){alert("Tekan OK, lalu tunggu: mutasi sedang dibaca (bisa lebih dari satu menit).");const m=mutasi(await ocr(g));if(!m.length)alert(g.name+": saldo tidak terbaca, ketik manual di menu Cocokkan saldo.");baca.push(...m)}
 else if(/pdf$/i.test(g.name)){const t=await teksPdf(g),n=(t.match(/NPSN[^0-9]{0,20}(\d{8})/)||[])[1],v=t.match(/(?:GRAND\s*TOTAL|dengan\s+Nominal\s*:)\s*Rp\.?\s*([\d.,]+)/i);if(n&&n!==x.npsn)alert("Perhatian: NPSN di invoice ("+n+") bukan NPSN sekolah ini.");if(v)b.t=+v[1].replace(/[.,]/g,"")}}catch(e){alert(g.name+": isi berkas tidak terbaca otomatis")}}
-const r=await simpan(x,L);if(r.error)alert(r.error.message);await muat();if(saldo&&Q("rrk")){Q("rrk").value=saldo.saldo;alert("Saldo akhir bank terbaca: Rp"+f(saldo.saldo)+". Cocokkan dengan mutasi"+(saldo.ok?"":" (periksa teliti)")+", lalu tekan Simpan & cocokkan.")}}
+const r=await simpan(x,L);if(r.error)alert(r.error.message);const pesan=await isiSaldo(x.npsn,baca);await muat();if(pesan)alert(pesan)}
+/* saldo akhir tiap bulan dari mutasi: simpan otomatis hanya bila hitungan barisnya terbukti benar dan kolom masih kosong */
+async function isiSaldo(n,baca){const akhir=new Map(baca.map(m=>[m.bln,m])),isi=[],cek=[];
+for(const[bln,m]of[...akhir].sort((a,b)=>a[0]-b[0])){const y=rows.find(r=>r.npsn===n&&r.urut===bln);if(!y)continue;
+if(y.rk!=null){if(+y.rk!==m.saldo)cek.push(y.periode+": terbaca Rp"+f(m.saldo)+", tersimpan Rp"+f(+y.rk)+" (tidak diganti)");continue}
+if(!m.ok){cek.push(y.periode+": terbaca Rp"+f(m.saldo)+", kurang yakin, ketik manual bila benar");continue}
+const r=await cloud.from("lpj_rekon").update({rk:m.saldo}).eq("npsn",n).eq("periode",y.periode);
+if(r.error)cek.push(y.periode+": gagal disimpan, "+r.error.message);else isi.push(y.periode+": Rp"+f(m.saldo))}
+return[isi.length?"Saldo bank terisi otomatis:\n"+isi.join("\n")+"\nCocokkan sekali lagi dengan rekening koran.":"",cek.length?"Perlu Anda periksa:\n"+cek.join("\n"):""].filter(Boolean).join("\n\n")}
 sec.onchange=e=>{if(e.target.dataset.j)bukti([...e.target.files],e.target.dataset.j);if(e.target.id==="rfi")unggah([...e.target.files]);if(e.target.id==="rper"){pilih=+e.target.value;gambar()}};
 sec.onclick=async e=>{const t=e.target.closest("button");if(!t)return;
 if(t.dataset.b){const[i,k]=t.dataset.b.split(":"),r=await cloud.storage.from("lpj-bukti").createSignedUrl(rows[i].berkas[k].p,300);if(r.error)alert(r.error.message);else location.assign(r.data.signedUrl)}
