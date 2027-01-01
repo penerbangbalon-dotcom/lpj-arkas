@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jendela Sekolah - Rekon BOSP</title>
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jendela Sekolah - Rekon BOSP</title><link rel="icon" type="image/png" href="ikon-tuntas.png">
 <style>body{font:15px Arial;margin:0;background:#eef3f8;color:#123}header{background:#1668b3;color:#fff;padding:14px}#w,#au{max-width:720px;margin:12px auto;background:#fff;padding:14px;border-radius:8px;overflow-x:auto}table{border-collapse:collapse}td{border:1px solid #ccd;padding:5px}input,select,.b{font:inherit;padding:7px;margin:3px}.b{background:#1668b3;color:#fff;border:0;border-radius:5px}.d{background:#a33}:root{--warn:#b00}
 :root{--ac:#1668b3;--acf:#fff;--card:#fff;--line:#ccd6e2}
 body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
@@ -40,8 +40,8 @@ header{font-weight:700;font-size:17px;padding:18px 20px}
 
 #w{max-width:1200px}
 </style>
-<header>Jendela Sekolah · Rekon BOSP Kecamatan Telagasari</header>
-<div id="au"><input id="u" placeholder="NPSN"><input id="p" type="password" placeholder="Kata sandi"><button class="b" id="in">Masuk</button><p id="msg">Sandi awal = NPSN. Segera ganti setelah masuk.</p></div>
+<header class="kop"><img src="ikon-tuntas.png" alt="TUNTAS"><span>Jendela Sekolah · Rekon BOSP Kecamatan Telagasari</span></header>
+<div id="au"><img class="logo-masuk" src="logo-tuntas.png" alt="TUNTAS: Urusan BOS, selesai dengan tuntas"><input id="u" placeholder="NPSN"><input id="p" type="password" placeholder="Kata sandi"><button class="b" id="in">Masuk</button><p id="msg">Sandi awal = NPSN. Segera ganti setelah masuk.</p></div>
 <div id="w" hidden><button class="b d" id="out">Keluar</button><div><section class="tab" id="t0" hidden></section></div></div><nav id="nav" hidden></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script>
 const cloud=supabase.createClient("https://hmwxolzhyompiyvkcgdr.supabase.co","sb_publishable_aG37gV39CFwKdwPAQJL3Vw_bEaKdO5b",{auth:{storageKey:"lpj-sekolah"}});let user=null;
@@ -537,15 +537,15 @@ if(r.error||!r.data.session)return $("msg").textContent="NPSN atau kata sandi sa
 $("out").onclick=async()=>{await cloud.auth.signOut();location.reload()};
 cloud.auth.getSession().then(({data})=>{const u=data.session&&data.session.user;if(u&&/^npsn-/.test(u.email))buka(u)});
 </script></html><style id="tema-senja">
-:root{--t1:#9d174d;--t2:#ea580c;--t3:#fbbf24}
+:root{--t1:#0b3475;--t2:#0866c6;--t3:#fdb913;--t4:#3aaa35}
 #t7 .ds-nav{background:color-mix(in srgb,var(--t1) 9%,transparent)!important}
 .tema{margin:14px 12px;color:#fff;font-size:13px}.tema div{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .sb .tema button{width:30px;height:30px;min-width:0;padding:0;border-radius:50%;border:2px solid #fff8;cursor:pointer}.sb .tema button[aria-pressed=true]{border-color:#fff;outline:3px solid var(--t3)}
 :root,:root[data-theme=light]{--ac:var(--t1)!important;--acf:#fff!important;--line:color-mix(in srgb,var(--t1) 16%,white)!important;--bg:color-mix(in srgb,var(--t2) 4%,white)!important}
-:root[data-theme=dark]{--ac:color-mix(in srgb,var(--t1) 40%,white)!important;--acf:#3b0a24!important;--bg:#1a1016!important;--line:#4a2f3d!important}
+:root[data-theme=dark]{--ac:color-mix(in srgb,var(--t1) 40%,white)!important;--acf:color-mix(in srgb,var(--t1) 30%,black)!important;--bg:color-mix(in srgb,var(--t1) 16%,#0c0c10)!important;--line:color-mix(in srgb,var(--t1) 40%,#33333d)!important}
 body{background:radial-gradient(520px 520px at 100% 0,color-mix(in srgb,var(--t2) 18%,transparent),transparent 70%),radial-gradient(600px 600px at 0 100%,color-mix(in srgb,var(--t1) 16%,transparent),transparent 70%),var(--bg)!important;background-attachment:fixed!important}
 .sb{background:radial-gradient(circle at 50% 0,#ffffff14 9px,transparent 10px) 0 0/34px 34px,linear-gradient(170deg,color-mix(in srgb,var(--t1) 42%,black),var(--t1) 60%,color-mix(in srgb,var(--t2) 70%,black))!important}
-#nav button.on{background:linear-gradient(90deg,var(--t3),var(--t3))!important;color:#3b0a24!important;box-shadow:0 6px 16px #0004}
+#nav button.on{background:linear-gradient(90deg,var(--t3),var(--t3))!important;color:color-mix(in srgb,var(--t1) 45%,black)!important;box-shadow:0 6px 16px #0004}
 .rp-hero,.bh,.pin,.up-hero,#t7 .rp-hero{position:relative;overflow:hidden;color:#fff!important;border-radius:24px!important;background:radial-gradient(circle at 92% -10%,color-mix(in srgb,var(--t3) 40%,transparent) 0 90px,transparent 91px),radial-gradient(circle at 80% 120%,#ffffff26 0 120px,transparent 121px),linear-gradient(120deg,color-mix(in srgb,var(--t1) 55%,black),var(--t1) 55%,var(--t2))!important;box-shadow:0 14px 34px color-mix(in srgb,var(--t1) 25%,transparent)}
 .rp-hero::after,.pin::after{content:"✦  ✧  ✦";position:absolute;right:24px;bottom:10px;color:var(--t3);letter-spacing:6px;pointer-events:none}
 .pin.rk{background:linear-gradient(120deg,color-mix(in srgb,var(--t2) 50%,black),color-mix(in srgb,var(--t2) 85%,black) 55%,var(--t1))!important}
@@ -560,9 +560,12 @@ button{border-radius:12px;transition:transform .15s,box-shadow .15s}button:hover
 table th{background:color-mix(in srgb,var(--ac) 14%,var(--card,#fff))!important}
 body>header,.top{background:radial-gradient(circle,#ffffff1f 9px,transparent 10px) 0 0/34px 34px,linear-gradient(100deg,color-mix(in srgb,var(--t1) 42%,black),var(--t1) 60%,var(--t2))!important;color:#fff!important}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+header.kop{display:flex;align-items:center;gap:14px;padding:10px 20px;border-bottom:5px solid transparent;border-image:linear-gradient(90deg,var(--t2),var(--t3),var(--t4,var(--t2))) 1}
+header.kop img{width:64px;height:64px;background:#fff;border-radius:14px;flex:none}
+.logo-masuk{display:block;width:100%;background:#fff;border-radius:12px;margin-bottom:10px}
 </style>
-<script>(()=>{const T=[["#9d174d","#ea580c","#fbbf24"],["#0f766e","#0369a1","#fbbf24"],["#047857","#047857","#a3e635"],["#1d4ed8","#1d4ed8","#22d3ee"],["#6d28d9","#be185d","#67e8f9"],["#c2410c","#c2410c","#fde047"],["#be123c","#9f1239","#fcd34d"]];
-const pakai=i=>{if(T[i])T[i].forEach((v,k)=>document.documentElement.style.setProperty("--t"+(k+1),v))};
-try{pakai(+localStorage.getItem("lpj_warna_sekolah")||0)}catch(e){}
-const ambil=async()=>{const q=await cloud.from("lpj_pengaturan").select("*");const r=(q.data||[]).find(a=>a.kunci==="warna");if(!r)return;pakai(+r.nilai);try{localStorage.setItem("lpj_warna_sekolah",r.nilai)}catch(e){}};
+<script>(()=>{const T=[["#9d174d","#ea580c","#fbbf24"],["#0f766e","#0369a1","#fbbf24"],["#047857","#047857","#a3e635"],["#1d4ed8","#1d4ed8","#22d3ee"],["#6d28d9","#be185d","#67e8f9"],["#c2410c","#c2410c","#fde047"],["#be123c","#9f1239","#fcd34d"],["#0b3475","#0866c6","#fdb913","#3aaa35"]];
+const pakai=i=>{document.documentElement.style.removeProperty("--t4");if(T[i])T[i].forEach((v,k)=>document.documentElement.style.setProperty("--t"+(k+1),v))};
+try{pakai(+(localStorage.getItem("lpj_warna_sekolah_v2")??7))}catch(e){pakai(7)}
+const ambil=async()=>{const q=await cloud.from("lpj_pengaturan").select("*");const r=(q.data||[]).find(a=>a.kunci==="warna_v2");if(!r)return;pakai(+r.nilai);try{localStorage.setItem("lpj_warna_sekolah_v2",r.nilai)}catch(e){}};
 if(cloud){cloud.auth.onAuthStateChange((e,s)=>{if(s)setTimeout(ambil,0)});document.addEventListener("visibilitychange",()=>{if(!document.hidden)ambil()})}})();</script>
