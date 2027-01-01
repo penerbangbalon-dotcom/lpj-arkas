@@ -1771,4 +1771,24 @@ setTimeout(pindah,2500)})();</script>
 @media(max-width:700px){#t7 .lap-atas select,#t7 .lap-atas button[data-tw]{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){#t7 [data-pane="laporan"] .ds-up{transition:none}}
 </style>
+<style id="tm-ringkas">.tm-alat{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tm-alat input{flex:1;min-width:220px;font:inherit;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card,#fff);color:inherit}
+.tmr{border:1px solid var(--line);border-left:6px solid #dc2626!important;border-radius:14px!important;margin:8px 0;overflow:hidden}.tmr.k{border-left-color:#d97706!important}.tmr.s,.tmr.ok{border-left-color:#16a34a!important}.tmr article.tm>header{display:none!important}
+.tmr>summary{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:12px 14px;cursor:pointer}.tmr>summary b{flex:1;min-width:180px}.tmr>summary em{font-style:normal;font-weight:700;color:#dc2626}.tmr>article.tm{margin:0!important;border:0!important;box-shadow:none!important}</style>
+<script>(()=>{const t7=document.getElementById("t7");if(!t7)return;let q="",urut="sekolah";const buka=new Set();
+const angka=x=>+String(x||"").replace(/\D/g,"")||0;
+const saring=P=>{P.querySelectorAll(".tmr").forEach(d=>d.hidden=!d.dataset.cari.includes(q))};
+const rapikan=()=>{const A=[...t7.querySelectorAll("article.tm")].filter(a=>!a.closest(".tmr"));if(!A.length)return;const P=A[0].parentElement,banyak=A.length>1;
+const R=A.map(a=>{const d=document.createElement("details"),nm=a.querySelector("header b").textContent,per=a.querySelector("header small").textContent,b=a.querySelector("[data-tk]"),key=b?b.dataset.tk:nm+per,sel=[...a.querySelectorAll(".tm-s")].reduce((n,c)=>n+angka(c.textContent),0);
+d.className="tmr "+(a.classList[1]||"");d.open=!banyak||buka.has(key);d.dataset.cari=(nm+" "+per).toLowerCase();d.dataset.nm=nm;d.dataset.sel=sel;d.dataset.teks=nm+" ("+per.split(" · ")[0]+")"+(sel?" selisih Rp"+sel.toLocaleString("id-ID"):"");
+const s=document.createElement("summary");[["b",nm],["small",per],["em",sel?"Rp"+sel.toLocaleString("id-ID"):""]].forEach(([g,t])=>{const e=document.createElement(g);e.textContent=t;s.append(e)});
+d.ontoggle=()=>d.open?buka.add(key):buka.delete(key);d.append(s);return[d,a]});
+const at=A[0].nextSibling,induk=document.createElement("div");P.insertBefore(induk,A[0]);R.forEach(([d,a])=>{d.append(a);induk.append(d)});
+const urutkan=()=>[...induk.children].sort((a,b)=>urut==="selisih"?b.dataset.sel-a.dataset.sel:a.dataset.nm.localeCompare(b.dataset.nm)).forEach(d=>induk.append(d));
+const bar=document.createElement("div");bar.className="tm-alat";bar.innerHTML=`<input type="search" placeholder="Cari sekolah atau bulan" aria-label="Cari temuan"><button type="button" class="b"></button><button type="button" class="b">Buka / tutup semua</button><button type="button" class="b p">📋 Salin daftar untuk WhatsApp</button>`;
+const[cari,u,semua,salin]=bar.children,label=()=>u.textContent=urut==="selisih"?"Urut: selisih terbesar":"Urut: nama sekolah";
+cari.value=q;cari.oninput=()=>{q=cari.value.toLowerCase();saring(induk.parentElement)};u.onclick=()=>{urut=urut==="selisih"?"sekolah":"selisih";label();urutkan()};
+semua.onclick=()=>{const o=[...induk.children].some(d=>!d.open);[...induk.children].forEach(d=>d.open=o)};
+salin.onclick=async()=>{const L=[...induk.children].filter(d=>!d.hidden).map((d,i)=>(i+1)+". "+d.dataset.teks),teks="Mohon dicek dan dilengkapi di aplikasi rekon:\n"+L.join("\n");try{await navigator.clipboard.writeText(teks);salin.textContent="✓ Tersalin, tempel di WhatsApp"}catch(e){prompt("Salin teks ini:",teks)}};
+induk.before(bar);label();urutkan();saring(induk.parentElement)};
+new MutationObserver(rapikan).observe(t7,{childList:true,subtree:true});rapikan()})();</script>
 </body></html>
