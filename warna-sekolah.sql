@@ -8,3 +8,4 @@ create policy lpj_pengaturan_tulis on public.lpj_pengaturan for all to authentic
  using (exists(select 1 from public.lpj_admin a where a.user_id=auth.uid() and a.super))
  with check (exists(select 1 from public.lpj_admin a where a.user_id=auth.uid() and a.super));
 grant select, insert, update on public.lpj_pengaturan to authenticated;
+notify pgrst, 'reload schema';
