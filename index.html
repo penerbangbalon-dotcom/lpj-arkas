@@ -1735,7 +1735,7 @@ n.parentElement.insertBefore(box,n.nextSibling);let i=0;try{i=+localStorage.getI
 .sb .tema button{width:100%;height:auto;aspect-ratio:1}
 .sb .tema span{display:block;line-height:1.4;overflow-wrap:anywhere}
 </style>
-<style>#pc-btn{position:fixed;right:16px;bottom:64px;z-index:60;padding:12px 18px;border:0;border-radius:99px;font:inherit;font-weight:700;color:#fff;background:var(--t1,#9d174d);box-shadow:0 8px 20px #0005;cursor:pointer}body.peran-admin #pc-btn,#nav.rekon~#pc-btn{display:none}
+<style>#pc-btn{position:fixed;right:16px;bottom:64px;z-index:60;padding:12px 18px;border:0;border-radius:99px;font:inherit;font-weight:700;color:#fff;background:var(--t1,#9d174d);box-shadow:0 8px 20px #0005;cursor:pointer}body.peran-admin #pc-btn,body:has(#t7.on) #pc-btn{display:none}
 #pc{width:min(560px,94vw);max-height:88vh;border:0;border-radius:18px;padding:18px;background:var(--card,#fff);color:inherit}#pc label{display:block;margin:8px 0;font-weight:600}#pc input,#pc select,#pc textarea{display:block;width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:1px solid #8886}
 #pc .l button{display:block;width:100%;text-align:left;margin:4px 0;padding:8px 10px}</style>
 <script>(()=>{const b=document.createElement("button");b.id="pc-btn";b.type="button";b.textContent="✏️ Perbaiki cepat";const d=document.createElement("dialog");d.id="pc";document.body.append(b,d);
@@ -1751,4 +1751,24 @@ b.onclick=()=>{pindah();cari();d.showModal();d.querySelector("#pc-q").focus()};
 d.onclick=e=>{const x=e.target.closest("button");if(!x)return;const k=x.dataset;if(k.tutup)d.close();if(k.kembali)cari();if(k.id)ubah(S.tx.find(t=>String(t.id)===k.id));
 if(k.simpan){const t=S.tx.find(t=>String(t.id)===k.simpan);d.querySelectorAll("[data-f]").forEach(i=>t[i.dataset.f]=i.value);t.cekHonor=1;save();render();if(document.querySelector("#t4.on .pg"))build();cari()}};
 setTimeout(pindah,2500)})();</script>
+<style id="laporan-baru">
+#t7 .lap-atas{position:relative;overflow:hidden;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px!important;padding:22px!important;border:0!important;border-radius:24px!important;color:#fff;background:radial-gradient(circle at 96% 0,color-mix(in srgb,var(--t3) 55%,transparent) 0 90px,transparent 91px),radial-gradient(circle at 70% 130%,#ffffff1f 0 130px,transparent 131px),linear-gradient(120deg,color-mix(in srgb,var(--t1) 60%,#000),var(--t1) 55%,var(--t2))!important;box-shadow:0 14px 30px color-mix(in srgb,var(--t1) 30%,transparent)}
+#t7 .lap-atas>b{grid-column:1/-1;font-size:20px!important;color:#fff}#t7 .lap-atas>b::before{content:"🗂️  "}
+#t7 .lap-atas>label{display:contents}
+#t7 .lap-atas select{grid-column:span 3;width:100%;min-width:0;min-height:52px;border:0!important;border-radius:14px!important;background:#fff!important;color:#111827!important}
+#t7 .lap-atas button[data-tw]{grid-column:span 2;min-height:56px;border:0!important;border-radius:16px!important;font-weight:800;box-shadow:0 8px 18px #0004}
+#t7 .lap-atas [data-tw="lihat"]{background:#fff!important;color:#111827!important}
+#t7 .lap-atas [data-tw="excel"]{background:#15803d!important;color:#fff!important;outline:2px solid #ffffff66}
+#t7 .lap-atas [data-tw="tahun"]{background:var(--t3)!important;color:#1f1300!important}
+#t7 [data-pane="laporan"] .ds-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))!important;gap:16px;margin-top:16px}
+#t7 [data-pane="laporan"] .ds-up{--c:var(--t1);--i:"📊";position:relative;overflow:hidden;display:grid;grid-template-columns:76px 1fr;column-gap:16px;align-items:center;text-align:left;padding:22px!important;border:1px solid var(--line)!important;border-radius:22px!important;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 12%,transparent),transparent 65%)!important;transition:transform .2s,box-shadow .2s}
+#t7 [data-pane="laporan"] .ds-up+.ds-up{--c:var(--t2);--i:"📁"}
+#t7 [data-pane="laporan"] .ds-up::before{content:var(--i);grid-row:span 2;width:76px;height:76px;line-height:76px;text-align:center;font-size:38px;border-radius:22px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,var(--t3)));box-shadow:0 10px 20px color-mix(in srgb,var(--c) 35%,transparent)}
+#t7 [data-pane="laporan"] .ds-up::after{content:"";position:absolute;right:-40px;top:-40px;width:130px;height:130px;border-radius:50%;border:18px solid color-mix(in srgb,var(--c) 12%,transparent);pointer-events:none}
+#t7 [data-pane="laporan"] .ds-up:hover{transform:translateY(-4px);box-shadow:0 16px 30px color-mix(in srgb,var(--c) 22%,transparent)}
+#t7 [data-pane="laporan"] .ds-up b{font-size:18px}#t7 [data-pane="laporan"] .ds-up button{grid-column:1/-1;margin-top:18px;min-height:50px;font-size:16px;background:var(--c)!important}
+#t7 [data-pane="laporan"] .ds-up button::after{content:"  →"}
+@media(max-width:700px){#t7 .lap-atas select,#t7 .lap-atas button[data-tw]{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){#t7 [data-pane="laporan"] .ds-up{transition:none}}
+</style>
 </body></html>
