@@ -142,15 +142,16 @@ const simpan=(x,berkas)=>cloud.from("lpj_rekon").update({berkas}).eq("npsn",x.np
 function mutasi(teks){const B="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),R=[];
 for(const l of teks.split("\n")){const d=l.match(/(\d{2})\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s*(20\d\d)/),a=l.match(/\d{1,3}(?:[,.]\d{3})*[.,]\d{2}(?!\d)/g);
 if(!d||!a)continue;const n=s=>Math.round(+s.replace(/[.,](?=\d{3})/g,"").replace(",","."));
-R.push({bln:+d[3]*100+B.indexOf(d[2])+1,saldo:n(a[a.length-1]),mut:a.length>1?n(a[a.length-2]):null,debit:/\(/.test(l)})}
-let s=0;for(const r of R){r.ok=r.mut!=null&&(r.debit?s-r.mut:s+r.mut)===r.saldo;s=r.saldo}return R}
+R.push({hari:+d[1],bln:+d[3]*100+B.indexOf(d[2])+1,saldo:n(a[a.length-1]),mut:a.length>1?n(a[a.length-2]):null,debit:/\(/.test(l)})}
+const kunci=r=>r.bln*100+r.hari;if(R.length>1&&kunci(R[0])>kunci(R[R.length-1]))R.reverse();R.sort((a,b)=>kunci(a)-kunci(b));
+let s=0;for(const r of R){r.ok=r.mut!=null&&Math.abs(r.saldo-s)===r.mut;s=r.saldo}return R}
 async function teksPdf(file){const d=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let t="";for(let p=1;p<=d.numPages;p++)t+=(await(await d.getPage(p)).getTextContent()).items.map(i=>i.str).join(" ")+" ";return t}
 async function ocr(file){if(!window.Tesseract)await new Promise((ok,no)=>{const e=document.createElement("script");e.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";e.onload=ok;e.onerror=no;document.head.appendChild(e)});
 const w=await Tesseract.createWorker("eng");await w.setParameters({tessedit_pageseg_mode:"6"});let t="";
 if(/pdf$/i.test(file.name)){const d=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;for(let p=1;p<=d.numPages;p++){const g=await d.getPage(p),v=g.getViewport({scale:2.8}),c=document.createElement("canvas");c.width=v.width;c.height=v.height;await g.render({canvasContext:c.getContext("2d"),viewport:v}).promise;t+=(await w.recognize(c)).data.text+"\n"}}else t=(await w.recognize(file)).data.text;await w.terminate();return t}
 async function bukti(files,j){const baca=[];const x=rows[pilih],L=[...(x.berkas||[])];for(const g of files){if(g.size>5e6){alert(g.name+": maksimal 5 MB");continue}
 const p=`${x.npsn}/${x.urut}/${j}-${Date.now()}.${(g.name.split(".").pop()||"pdf").replace(/\W/g,"")}`,r=await cloud.storage.from("lpj-bukti").upload(p,g);if(r.error){alert(g.name+": "+r.error.message);continue}const b={j,p,n:g.name};L.push(b);
-try{if(j==="koran"){alert("Tekan OK, lalu tunggu: mutasi sedang dibaca (bisa lebih dari satu menit).");const m=mutasi(await ocr(g));if(!m.length)alert(g.name+": saldo tidak terbaca, ketik manual di menu Cocokkan saldo.");baca.push(...m)}
+try{if(j==="koran"){alert("Tekan OK, lalu tunggu: mutasi sedang dibaca (bisa lebih dari satu menit).");const m=mutasi(await ocr(g));if(!m.length)alert(g.name+": saldo tidak terbaca, ketik manual di menu Cocokkan saldo.");b.m=m.map(a=>({u:a.bln,s:a.saldo,ok:a.ok}));baca.push(...m)}
 else if(/pdf$/i.test(g.name)){const t=await teksPdf(g),n=(t.match(/NPSN[^0-9]{0,20}(\d{8})/)||[])[1],v=t.match(/(?:GRAND\s*TOTAL|dengan\s+Nominal\s*:)\s*Rp\.?\s*([\d.,]+)/i);if(n&&n!==x.npsn)alert("Perhatian: NPSN di invoice ("+n+") bukan NPSN sekolah ini.");if(v)b.t=+v[1].replace(/[.,]/g,"")}}catch(e){alert(g.name+": isi berkas tidak terbaca otomatis")}}
 const r=await simpan(x,L);if(r.error)alert(r.error.message);const pesan=await isiSaldo(x.npsn,baca);await muat();if(pesan)alert(pesan);if(!r.error&&L.length>(x.berkas||[]).length)dialogKirim(x.periode)}
 /* saldo akhir tiap bulan dari mutasi: simpan otomatis hanya bila hitungan barisnya terbukti benar dan kolom masih kosong */
